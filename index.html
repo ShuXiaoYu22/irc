@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>萌宠学堂 · 学习升级小宠物</title>
+<title>萌宠学堂</title>
 <style>
   :root{
     --bg:#f4f7ff; --card:#ffffff; --primary:#6c8cff; --primary-dark:#4f6fe0;
@@ -408,7 +408,23 @@ const CN_BANK = [
   { q:'下面哪个字表示“红色”？', ans:'红', options:['蓝','绿','红','黑'] },
   { q:'“花朵” 的 “花” 读音是？', ans:'huā', options:['huā','cǎo','shù','guǒ'] },
   { q:'下面哪个是数字？', ans:'三', options:['天','三','云','雨'] },
+  { q:'“日”是什么意思？', ans:'太阳', options:["月亮","太阳","大山"] },
+  { q:'下面哪个是“水”字？', ans:'水', options:["火","水","土"] },
+  { q:'“禾”一般指什么？', ans:'禾苗', options:["小鸟","禾苗","石头"] },
+  { q:'“耳”用来做什么？', ans:'听声音', options:["看东西","听声音","闻味道"] },
+  { q:'“目”指的是？', ans:'眼睛', options:["嘴巴","眼睛","耳朵"] },
+  { q:'“口”用来做什么？', ans:'说话吃饭', options:["跑步","说话吃饭","写字"] },
+  { q:'“山”的拼音是？', ans:'shān', options:["sān","shān","shā"] },
+  { q:'“云”的拼音是？', ans:'yún', options:["yú","yún","yuán"] },
+  { q:'大的反义词是？', ans:'小', options:["多","小","高"] },
+  { q:'上的反义词是？', ans:'下', options:["左","下","前"] },
+  { q:'多的反义词是？', ans:'少', options:["大","少","远"] },
+  { q:'白的反义词是？', ans:'黑', options:["红","黑","亮"] },
+  { q:'鹅，鹅，鹅，曲项向____歌', ans:'天', options:["水","天","云"] },
+  { q:'举头望明月，低头思____', ans:'故乡', options:["家乡","故乡","朋友"] },
+  { q:'“春去花还在”下一句是？', ans:'人来鸟不惊', options:["人来鸟不惊","处处闻啼鸟","低头思故乡"] },
 ];
+
 function makeChinese(){
   const item = CN_BANK[rand(0,CN_BANK.length-1)];
   return { q:item.q, ans:item.ans, options:shuffle(item.options) };
