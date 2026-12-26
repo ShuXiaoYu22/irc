@@ -165,7 +165,8 @@ function ulmaSVG(main,sub,stage){
     <line x1="42" y1="74" x2="58" y2="74" stroke="#2b3350" stroke-width="3" stroke-linecap="round"/>
   </svg>`;
 }
-function petEmoji(pet){ const p=PETS[pet.species]; return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
+function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+function petEmoji(pet){ const p=petInfo(pet); return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -238,7 +239,10 @@ function enterApp(){
   const u=me();
   document.getElementById('sideName').textContent=currentUsername();
   document.getElementById('sideAva').innerHTML=u.pet?petEmoji(u.pet):'🐣';
-  if(!u.pet.species||!PETS[u.pet.species]) currentView='pets';
+  if(!u.pet.species||!PETS[u.pet.species]){
+    u.pet.species='tiga'; u.pet.name=PETS.tiga.name; commit(u);
+    currentView='pets';
+  }
   render();
 }
 function render(){
@@ -262,7 +266,7 @@ function renderHome(main,u){
         <div class="pet-stage">
           <div class="pet-emoji">${petEmoji(p)}</div>
           <div class="pet-name">${escapeHtml(p.name)}</div>
-          <div class="pet-level">Lv.${p.level} ${PETS[p.species].name}</div>
+          <div class="pet-level">Lv.${p.level} ${petInfo(p).name}</div>
         </div>
         <div class="stat-row">
           <div class="stat"><div class="num">${p.coins}</div><div class="lab">🪙 金币</div></div>
@@ -352,7 +356,7 @@ function renderProfile(main,u){
           <div class="stat"><div class="num">${p.correct}</div><div class="lab">答对数</div></div>
         </div>
         <div class="feed-tip" style="margin-top:18px">
-          当前伙伴：${petEmoji(p)} ${PETS[p.species].name}（${p.name}）<br>
+          当前伙伴：${petEmoji(p)} ${petInfo(p).name}（${p.name}）<br>
           进化路线：基础 → 觉醒 → 闪光<br>
           再答 ${Math.ceil((need-p.exp)/10)} 题左右升到 Lv.${p.level+1}！
         </div>
