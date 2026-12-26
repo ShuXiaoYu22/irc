@@ -258,7 +258,7 @@ let quiz={ question:null, locked:false, streak:0 };
 function refreshHeader(){
   const u=me(); if(!u) return;
   document.getElementById('sideName').textContent=currentUsername();
-  document.getElementById('sideAva').textContent=petEmoji(u.pet);
+  document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
   document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
 function nextQuestion(){ quiz.question=makeChinese(); quiz.locked=false; drawQuestion(); }
