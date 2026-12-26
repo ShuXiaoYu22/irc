@@ -30,7 +30,10 @@
   .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
   .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
   .side-user .ava{font-size:30px}
-  .side-user .ava svg{width:30px;height:30px;display:block;margin:0 auto}
+  .side-user .ava img{width:30px;height:30px;display:block;margin:0 auto}
+  .pet-img{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto}
+  .pet-img.s1{filter:drop-shadow(0 0 4px rgba(255,217,59,.85))}
+  .pet-img.s2{filter:drop-shadow(0 0 6px rgba(255,217,59,.95)) drop-shadow(0 0 12px rgba(255,217,59,.5))}
   .main{flex:1;min-width:0}
   .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
@@ -82,31 +85,20 @@ function currentUsername(){ return localStorage.getItem(LS_SESSION) }
 function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', main:'#e0443a', sub:'#7a4fd0' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', main:'#3a7de0', sub:'#e0443a' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', main:'#e0443a', sub:'#c9d2e0' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', main:'#3aa0e0', sub:'#c9d2e0' }
+  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
+  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
+  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
+  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
 };
 function expNeed(level){ return level*20; }
+function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function ulmaSVG(main,sub,stage){
-  const eye = stage>=1 ? '#ffd93b' : '#eef3ff';
-  const ring = stage>=2 ? 'stroke="#ffd93b" stroke-width="4"' : '';
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="50" cy="52" r="40" fill="${main}" ${ring}/>
-    <path d="M50 10 L41 25 L59 25 Z" fill="${sub}"/>
-    <ellipse cx="36" cy="48" rx="9" ry="12" fill="${eye}" stroke="#2b3350" stroke-width="2"/>
-    <ellipse cx="64" cy="48" rx="9" ry="12" fill="${eye}" stroke="#2b3350" stroke-width="2"/>
-    <line x1="42" y1="74" x2="58" y2="74" stroke="#2b3350" stroke-width="3" stroke-linecap="round"/>
-  </svg>`;
-}
-function petEmoji(pet){ const p=PETS[pet.species]||PETS.tiga; return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
+function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
 function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
 if(!currentUsername()||!me()){ location.href='index.html'; }
-
 /* ==================== 【英语题库】一年级（字母 / 数字 / 颜色 / 单词 / 问候） ====================
    加题：照下面格式再加一行；q=题目，ans=正确答案，options=四个选项 */
 const EN_BANK = [
@@ -178,6 +170,7 @@ const EN_BANK = [
   { q:'早上见面可以说？', ans:'Hi', options:['Bye','Hi','Sorry','Goodbye'] },
 ];
 
+
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 let enPool=[];
 function makeEnglish(){
@@ -191,7 +184,7 @@ let quiz={ question:null, locked:false, streak:0 };
 function refreshHeader(){
   const u=me(); if(!u) return;
   document.getElementById('sideName').textContent=currentUsername();
-  document.getElementById('sideAva').textContent=petEmoji(u.pet);
+  document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
   document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
 function nextQuestion(){ quiz.question=makeEnglish(); quiz.locked=false; drawQuestion(); }
