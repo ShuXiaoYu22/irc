@@ -97,20 +97,52 @@ function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.htm
 /* 登录态检查 */
 if(!currentUsername()||!me()){ location.href='index.html'; }
 
-/* ==================== 数学出题（一二年级口算，自动生成） ====================
-   加法/减法：100 以内；乘法：表内口诀（2~6）。想改难度改下面 rand 范围。 */
+/* ==================== 数学出题（一年级：20 以内加减 + 简单应用题，无乘除） ====================
+   想改数字范围：改下面 rand(...) 的上下限即可 */
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 
-function makeMath(){
-  const type=rand(0,2);
-  let a,b,ans,txt;
-  if(type===0){ a=rand(2,50); b=rand(2,100-a); ans=a+b; txt=`${a} + ${b} = ?`; }
-  else if(type===1){ a=rand(10,100); b=rand(1,a-1); ans=a-b; txt=`${a} − ${b} = ?`; }
-  else { a=rand(2,6); b=rand(2,6); ans=a*b; txt=`${a} × ${b} = ?`; }
+/* 由答案生成 4 个选项（干扰项在答案附近，保证非负、不重复） */
+function makeOptions(ans){
   const opts=new Set([ans]);
-  while(opts.size<4){ const d=ans+rand(-5,5); if(d!==ans&&d>=0) opts.add(d); }
-  return { q:txt, ans:String(ans), options:shuffle([...opts].map(String)) };
+  let tries=0;
+  while(opts.size<4 && tries<30){
+    const d=ans+rand(-2,2);
+    if(d>=0 && d!==ans) opts.add(d);
+    tries++;
+  }
+  let k=ans+3;
+  while(opts.size<4){ opts.add(k); k++; }
+  return shuffle([...opts].map(String));
+}
+
+function makeMath(){
+  const type=rand(0,3);
+  let ans,txt;
+  if(type===0){            // 纯加法，20 以内
+    const a=rand(1,10), b=rand(1,100-a);
+    ans=a+b; txt=`${a} ＋ ${b} = ?`;
+  }else if(type===1){      // 纯减法，20 以内，结果不为负
+    const a=rand(2,100), b=rand(1,a-1);
+    ans=a-b; txt=`${a} － ${b} = ?`;
+  }else if(type===2){      // 加法应用题
+    const a=rand(1,8), b=rand(1,8); ans=a+b;
+    const scenes=[
+      `小明有 ${a} 个苹果，妈妈又给了 ${b} 个，一共有几个？`,
+      `左边有 ${a} 朵花，右边有 ${b} 朵花，一共有几朵？`,
+      `停车场原来有 ${a} 辆车，又开来 ${b} 辆，一共有几辆？`
+    ];
+    txt=scenes[rand(0,scenes.length-1)];
+  }else{                   // 减法应用题
+    const a=rand(5,100), b=rand(1,a-1); ans=a-b;
+    const scenes=[
+      `一共有 ${a} 个苹果，吃掉 ${b} 个，还剩几个？`,
+      `有 ${a} 支铅笔，用掉 ${b} 支，还剩几支？`,
+      `树上有 ${a} 只鸟，飞走 ${b} 只，还剩几只？`
+    ];
+    txt=scenes[rand(0,scenes.length-1)];
+  }
+  return { q:txt, ans:String(ans), options:makeOptions(ans) };
 }
 
 /* ==================== 答题流程 ==================== */
