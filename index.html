@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>萌宠学堂 · 学习升级小宠物</title>
+<style>
+  :root{
+    --bg:#f4f7ff; --card:#ffffff; --primary:#6c8cff; --primary-dark:#4f6fe0;
+    --accent:#ffb84d; --green:#5fc98a; --pink:#ff8fb1; --text:#2b3350; --muted:#8a92b2;
+    --line:#e6ebf7; --shadow:0 10px 30px rgba(108,140,255,.15);
+    --radius:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;
+  }
+  button{font-family:inherit;cursor:pointer;border:none}
+  input{font-family:inherit}
+
+  /* ===== 通用 ===== */
+  .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  .btn{
+    background:var(--primary);color:#fff;border-radius:14px;padding:12px 22px;
+    font-size:15px;font-weight:600;transition:.2s;box-shadow:0 6px 16px rgba(108,140,255,.35);
+  }
+  .btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+  .btn.ghost{background:#eef2ff;color:var(--primary-dark);box-shadow:none}
+  .btn.accent{background:var(--accent);box-shadow:0 6px 16px rgba(255,184,77,.35)}
+  .btn.sm{padding:8px 14px;font-size:13px;border-radius:10px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+  .muted{color:var(--muted);font-size:13px}
+  .title{font-size:24px;font-weight:800;margin-bottom:6px}
+  .subtitle{color:var(--muted);margin-bottom:20px}
+
+  /* ===== 登录 / 注册 ===== */
+  .auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:linear-gradient(135deg,#dbe6ff 0%,#ffe9f1 100%)}
+  .auth-card{width:100%;max-width:400px}
+  .auth-logo{text-align:center;font-size:52px;margin-bottom:8px}
+  .auth-tabs{display:flex;background:#eef2ff;border-radius:14px;padding:5px;margin:18px 0}
+  .auth-tabs button{flex:1;background:transparent;padding:10px;border-radius:10px;font-size:15px;color:var(--muted);font-weight:600}
+  .auth-tabs button.active{background:#fff;color:var(--primary-dark);box-shadow:0 4px 10px rgba(108,140,255,.2)}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--text)}
+  .field input{
+    width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:13px;font-size:15px;outline:none;transition:.2s;
+  }
+  .field input:focus{border-color:var(--primary);background:#f8faff}
+  .auth-err{color:#ff5b7a;font-size:13px;min-height:18px;margin-bottom:10px}
+  .auth-card .btn{width:100%;margin-top:6px}
+
+  /* ===== 主布局 ===== */
+  .layout{display:flex;gap:22px;min-height:100vh}
+  .sidebar{
+    width:230px;flex-shrink:0;background:#fff;border-radius:24px;padding:22px 16px;
+    box-shadow:var(--shadow);align-self:flex-start;position:sticky;top:24px;
+  }
+  .sidebar .logo{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:24px;padding:0 8px}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:14px;
+    background:transparent;font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;transition:.15s;
+  }
+  .nav-item .ic{font-size:19px}
+  .nav-item:hover{background:#f1f5ff}
+  .nav-item.active{background:var(--primary);color:#fff;box-shadow:0 6px 14px rgba(108,140,255,.3)}
+  .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
+  .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
+  .side-user .ava{font-size:30px}
+  .main{flex:1;min-width:0}
+
+  /* ===== 主页宠物展示 ===== */
+  .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
+  .pet-stage{text-align:center;padding:20px 0}
+  .pet-emoji{font-size:110px;line-height:1;animation:bounce 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(108,140,255,.3))}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+  .pet-name{font-size:22px;font-weight:800;margin-top:10px}
+  .pet-level{display:inline-block;background:var(--accent);color:#fff;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700;margin-top:6px}
+  .stat-row{display:flex;gap:14px;margin-top:22px}
+  .stat{flex:1;background:#f6f8ff;border-radius:16px;padding:16px;text-align:center}
+  .stat .num{font-size:24px;font-weight:800;color:var(--primary-dark)}
+  .stat .lab{font-size:12px;color:var(--muted);margin-top:4px}
+  .bar{height:14px;background:#eef2ff;border-radius:999px;overflow:hidden;margin-top:8px}
+  .bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6c8cff,#9db4ff);transition:width .4s}
+  .bar.mood>i{background:linear-gradient(90deg,#ff8fb1,#ffc2d6)}
+  .home-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .feed-tip{margin-top:18px;padding:14px 16px;background:#fff8ec;border-left:4px solid var(--accent);border-radius:12px;font-size:14px}
+
+  /* ===== 宠物选择 ===== */
+  .pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
+  .pet-option{background:#fff;border:2.5px solid var(--line);border-radius:22px;padding:24px 16px;text-align:center;transition:.2s;cursor:pointer}
+  .pet-option:hover{border-color:var(--primary);transform:translateY(-4px)}
+  .pet-option.selected{border-color:var(--primary);background:#f3f6ff;box-shadow:var(--shadow)}
+  .pet-option .em{font-size:60px}
+  .pet-option .pname{font-weight:800;margin:10px 0 4px}
+  .pet-option .desc{font-size:12px;color:var(--muted)}
+
+  /* ===== 答题 ===== */
+  .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+  .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
+  .quiz-q{font-size:26px;font-weight:800;text-align:center;margin:26px 0}
+  .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .opt{
+    background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:19px;font-weight:700;transition:.15s;
+  }
+  .opt:hover{border-color:var(--primary);background:#eef2ff}
+  .opt.correct{background:#e3f7ec;border-color:var(--green);color:#2f9e63}
+  .opt.wrong{background:#ffe9ee;border-color:#ff5b7a;color:#e04466}
+  .opt:disabled{cursor:default}
+  .quiz-feedback{text-align:center;margin-top:20px;min-height:30px;font-size:18px;font-weight:700}
+  .quiz-feedback.good{color:#2f9e63}
+  .quiz-feedback.bad{color:#e04466}
+  .quiz-actions{display:flex;justify-content:center;gap:12px;margin-top:18px}
+  .cat-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .cat-btn{padding:10px 18px;border-radius:14px;background:#eef2ff;color:var(--primary-dark);font-weight:600;font-size:14px}
+  .cat-btn.active{background:var(--primary);color:#fff}
+
+  /* ===== 个人中心 ===== */
+  .profile-box{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .progress-list .pitem{margin-bottom:16px}
+  .progress-list .pitem .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+
+  .toast{
+    position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--text);color:#fff;
+    padding:13px 22px;border-radius:14px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s;pointer-events:none;
+  }
+  .toast.show{opacity:1;bottom:56px}
+
+  @media (max-width:860px){
+    .layout{flex-direction:column}
+    .sidebar{position:static;width:100%}
+    .hero,.profile-box{grid-template-columns:1fr}
+    .opt-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 / 注册 ============ -->
+<div id="authScreen" class="auth-screen">
+  <div class="card auth-card">
+    <div class="auth-logo">🐾</div>
+    <div style="text-align:center">
+      <div class="title" style="margin:0">萌宠学堂</div>
+      <div class="subtitle">答题学习，把小宠物养得更强壮！</div>
+    </div>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="switchAuth('login')">登录</button>
+      <button id="tabRegister" onclick="switchAuth('register')">注册</button>
+    </div>
+    <div class="field">
+      <label>用户名</label>
+      <input id="authUser" type="text" placeholder="给自己起个名字" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input id="authPwd" type="password" placeholder="设置一个密码">
+    </div>
+    <div class="auth-err" id="authErr"></div>
+    <button class="btn" id="authBtn" onclick="authSubmit()">登录</button>
+  </div>
+</div>
+
+<!-- ============ 主应用 ============ -->
+<div id="app" class="wrap" style="display:none">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">🐾 萌宠学堂</div>
+      <button class="nav-item" data-view="home" onclick="go('home')"><span class="ic">🏠</span>我的宠物</button>
+      <button class="nav-item" data-view="quiz" onclick="go('quiz')"><span class="ic">📚</span>开始学习</button>
+      <button class="nav-item" data-view="pets" onclick="go('pets')"><span class="ic">🐱</span>选择宠物</button>
+      <button class="nav-item" data-view="profile" onclick="go('profile')"><span class="ic">⭐</span>成长档案</button>
+      <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
+      <div class="side-user">
+        <div class="ava" id="sideAva">🐣</div>
+        <div class="muted" id="sideName"></div>
+      </div>
+    </aside>
+    <main class="main" id="mainView"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ==================== 数据层（本地存储） ==================== */
+const LS_USERS = 'pet_users_v1';
+const LS_SESSION = 'pet_session_v1';
+
+function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS)) || {} }catch(e){ return {} } }
+function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
+function currentUsername(){ return localStorage.getItem(LS_SESSION) }
+function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
+/* 保存当前用户的修改（me() 是独立副本，需整体写回） */
+function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
+/* 宠物图鉴：species -> 三阶段进化形态 */
+const PETS = {
+  cat:    { name:'萌小猫', desc:'温柔又机灵的小伙伴', stages:['🐱','😸','👑🐱'], color:'#ffd9e6' },
+  dog:    { name:'旺小狗', desc:'活泼热情，最爱奔跑', stages:['🐶','🐕','🐩'], color:'#ffe9d1' },
+  dragon: { name:'小飞龙', desc:'勇敢好奇，潜力无限', stages:['🐲','🐉','🦖'], color:'#d9f2ff' },
+  bunny:  { name:'跳跳兔', desc:'安静可爱，蹦蹦跳跳', stages:['🐰','🐇','🌟🐰'], color:'#e8e2ff' }
+};
+
+const DEFAULT_PET = { species:'cat', name:'小毛球', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+
+function expNeed(level){ return level * 20; }
+function stageIndex(level){ return level >= 5 ? 2 : level >= 3 ? 1 : 0; }
+function petEmoji(pet){ return PETS[pet.species].stages[stageIndex(pet.level)]; }
+
+/* ==================== 账号：注册 / 登录 ==================== */
+let authMode = 'login';
+function switchAuth(m){
+  authMode = m;
+  document.getElementById('tabLogin').classList.toggle('active', m==='login');
+  document.getElementById('tabRegister').classList.toggle('active', m==='register');
+  document.getElementById('authBtn').textContent = m==='login' ? '登录' : '注册';
+  document.getElementById('authErr').textContent = '';
+}
+function authSubmit(){
+  const name = document.getElementById('authUser').value.trim();
+  const pwd = document.getElementById('authPwd').value;
+  const err = document.getElementById('authErr');
+  if(!name){ err.textContent='请输入用户名'; return; }
+  if(!pwd || pwd.length<3){ err.textContent='密码至少 3 位'; return; }
+  const users = loadUsers();
+  if(authMode==='register'){
+    if(users[name]){ err.textContent='这个名字已经被注册啦'; return; }
+    users[name] = { pwd, pet: JSON.parse(JSON.stringify(DEFAULT_PET)), createdAt: Date.now() };
+    saveUsers(users);
+    localStorage.setItem(LS_SESSION, name);
+    toast('注册成功，欢迎来到萌宠学堂！');
+    enterApp();
+  }else{
+    if(!users[name] || users[name].pwd!==pwd){ err.textContent='用户名或密码不对哦'; return; }
+    localStorage.setItem(LS_SESSION, name);
+    toast('登录成功！');
+    enterApp();
+  }
+}
+document.getElementById('authPwd').addEventListener('keydown', e=>{ if(e.key==='Enter') authSubmit(); });
+
+function logout(){
+  localStorage.removeItem(LS_SESSION);
+  document.getElementById('app').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+  document.getElementById('authUser').value='';
+  document.getElementById('authPwd').value='';
+  switchAuth('login');
+}
+
+/* ==================== 路由 / 渲染 ==================== */
+let currentView = 'home';
+function go(v){ currentView = v; render(); }
+
+function enterApp(){
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  const u = me();
+  document.getElementById('sideName').textContent = currentUsername();
+  document.getElementById('sideAva').textContent = u.pet ? petEmoji(u.pet) : '🐣';
+  if(!u.pet.species || !PETS[u.pet.species]) currentView='pets';
+  render();
+}
+
+function render(){
+  document.querySelectorAll('.nav-item[data-view]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===currentView);
+  });
+  const main = document.getElementById('mainView');
+  const u = me(); if(!u){ logout(); return; }
+  const p = u.pet;
+  document.getElementById('sideAva').textContent = petEmoji(p);
+
+  if(currentView==='home') renderHome(main, u);
+  else if(currentView==='quiz') renderQuiz(main, u);
+  else if(currentView==='pets') renderPets(main, u);
+  else if(currentView==='profile') renderProfile(main, u);
+}
+
+/* ---------- 主页 ---------- */
+function renderHome(main, u){
+  const p = u.pet;
+  const need = expNeed(p.level);
+  const mood = Math.max(0, Math.min(100, p.mood));
+  main.innerHTML = `
+    <div class="hero">
+      <div class="card">
+        <div class="pet-stage">
+          <div class="pet-emoji">${petEmoji(p)}</div>
+          <div class="pet-name">${escapeHtml(p.name)}</div>
+          <div class="pet-level">Lv.${p.level} ${PETS[p.species].name}</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="num">${p.coins}</div><div class="lab">🪙 金币</div></div>
+          <div class="stat"><div class="num">${p.correct}/${p.total}</div><div class="lab">✅ 答对/总题</div></div>
+          <div class="stat"><div class="num">${mood}</div><div class="lab">💗 心情</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="title">成长进度</div>
+        <div class="subtitle">答对题目获得经验，经验满了就升级进化！</div>
+        <div class="progress-list">
+          <div class="pitem">
+            <div class="top"><span>经验值</span><span>${p.exp} / ${need}</span></div>
+            <div class="bar"><i style="width:${Math.min(100, p.exp/need*100)}%"></i></div>
+          </div>
+          <div class="pitem">
+            <div class="top"><span>心情值</span><span>${mood} / 100</span></div>
+            <div class="bar mood"><i style="width:${mood}%"></i></div>
+          </div>
+        </div>
+        <div class="feed-tip">💡 小提示：连续答对题目，宠物会更开心，奖励也更多哦！</div>
+        <div class="home-actions">
+          <button class="btn" onclick="go('quiz')">📚 开始学习</button>
+          <button class="btn ghost" onclick="go('pets')">🔄 换一只宠物</button>
+          <button class="btn accent" onclick="renamePet()">✏️ 改名字</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renamePet(){
+  const u = me();
+  const name = prompt('给宠物起个新名字吧：', u.pet.name);
+  if(name && name.trim()){
+    u.pet.name = name.trim().slice(0,10);
+    commit(u);
+    toast('名字改好啦！');
+    render();
+  }
+}
+
+/* ---------- 宠物选择 ---------- */
+function renderPets(main, u){
+  const cur = u.pet.species;
+  main.innerHTML = `
+    <div class="title">选择你的小宠物</div>
+    <div class="subtitle">挑一只最喜欢的，陪它一起学习、一起长大、一起进化！</div>
+    <div class="pet-grid">
+      ${Object.entries(PETS).map(([key,pet])=>`
+        <div class="pet-option ${cur===key?'selected':''}" onclick="choosePet('${key}')">
+          <div class="em">${pet.stages[0]}</div>
+          <div class="pname">${pet.name}</div>
+          <div class="desc">${pet.desc}</div>
+          <div class="muted" style="margin-top:8px">进化：${pet.stages.join(' → ')}</div>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:22px" class="muted">
+      更换宠物会保留你的等级、经验和金币，只是换一个可爱的小伙伴哦。
+    </div>`;
+}
+function choosePet(key){
+  const u = me();
+  u.pet.species = key;
+  if(!u.pet.name || u.pet.name==='小毛球') u.pet.name = PETS[key].name;
+  commit(u);
+  toast('已选择 ' + PETS[key].name + '！');
+  currentView='home';
+  render();
+}
+
+/* ---------- 答题学习 ---------- */
+let quiz = { cat:'math', question:null, locked:false, streak:0 };
+
+function renderQuiz(main, u){
+  main.innerHTML = `
+    <div class="quiz-top">
+      <div class="title" style="margin:0">📚 学习闯关</div>
+      <div class="chip">🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}</div>
+    </div>
+    <div class="cat-row">
+      <button class="cat-btn ${quiz.cat==='math'?'active':''}" onclick="setCat('math')">🔢 数学算术</button>
+      <button class="cat-btn ${quiz.cat==='chinese'?'active':''}" onclick="setCat('chinese')">🔤 语文识字</button>
+    </div>
+    <div class="card" id="quizCard"></div>`;
+  if(!quiz.question || quiz.cat!==lastCat) nextQuestion();
+  drawQuestion();
+}
+let lastCat = 'math';
+function setCat(c){ quiz.cat=c; quiz.locked=false; nextQuestion(); drawQuestion(); }
+
+/* 题目生成 */
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+
+function makeMath(){
+  const type = rand(0,2);
+  let a,b,ans,txt;
+  if(type===0){ a=rand(2,20); b=rand(2,20); ans=a+b; txt=`${a} + ${b} = ?`; }
+  else if(type===1){ a=rand(5,20); b=rand(1,a); ans=a-b; txt=`${a} − ${b} = ?`; }
+  else { a=rand(2,9); b=rand(2,9); ans=a*b; txt=`${a} × ${b} = ?`; }
+  const opts = new Set([ans]);
+  while(opts.size<4){
+    const d = ans + rand(-5,5);
+    if(d!==ans && d>=0) opts.add(d);
+  }
+  return { q:txt, ans:String(ans), options:shuffle([...opts].map(String)) };
+}
+
+const CN_BANK = [
+  { q:'“太阳” 的 “太” 读音是？', ans:'tài', options:['tài','dà','yáng','bù'] },
+  { q:'下面哪个字表示“水”？', ans:'水', options:['火','山','水','木'] },
+  { q:'“苹果” 的 “果” 读音是？', ans:'guǒ', options:['guǒ','kě','huǒ','duǒ'] },
+  { q:'下面哪个是动物？', ans:'猫', options:['桌','猫','书','杯'] },
+  { q:'“月亮” 的 “月” 读音是？', ans:'yuè', options:['rì','yuè','xīng','yún'] },
+  { q:'下面哪个字表示“红色”？', ans:'红', options:['蓝','绿','红','黑'] },
+  { q:'“花朵” 的 “花” 读音是？', ans:'huā', options:['huā','cǎo','shù','guǒ'] },
+  { q:'下面哪个是数字？', ans:'三', options:['天','三','云','雨'] },
+];
+function makeChinese(){
+  const item = CN_BANK[rand(0,CN_BANK.length-1)];
+  return { q:item.q, ans:item.ans, options:shuffle(item.options) };
+}
+function nextQuestion(){
+  lastCat = quiz.cat;
+  quiz.question = quiz.cat==='math' ? makeMath() : makeChinese();
+  quiz.locked = false;
+}
+function drawQuestion(){
+  const card = document.getElementById('quizCard');
+  if(!card) return;
+  const q = quiz.question;
+  card.innerHTML = `
+    <div class="quiz-q">${q.q}</div>
+    <div class="opt-grid">
+      ${q.options.map(o=>`<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this, '${escapeHtml(o)}')">${escapeHtml(o)}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qFeedback"></div>
+    <div class="quiz-actions">
+      <button class="btn ghost sm" onclick="nextQuestion();drawQuestion()">跳过一题 ➡️</button>
+    </div>`;
+}
+
+function answer(btn, val){
+  if(quiz.locked) return;
+  quiz.locked = true;
+  const q = quiz.question;
+  const u = me();
+  const fb = document.getElementById('qFeedback');
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach(o=>{
+    o.disabled = true;
+    if(o.dataset.opt===q.ans) o.classList.add('correct');
+  });
+  if(val===q.ans){
+    quiz.streak++;
+    const bonus = quiz.streak>=3 ? 5 : 0;
+    const expGain = 10 + bonus;
+    const coinGain = 5 + bonus;
+    u.pet.correct++; u.pet.total++;
+    u.pet.exp += expGain;
+    u.pet.coins += coinGain;
+    u.pet.mood = Math.min(100, u.pet.mood + 6);
+    fb.className = 'quiz-feedback good';
+    fb.textContent = `🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
+    // 升级判定
+    let leveled = false;
+    while(u.pet.exp >= expNeed(u.pet.level)){
+      u.pet.exp -= expNeed(u.pet.level);
+      u.pet.level++;
+      leveled = true;
+    }
+    if(leveled){
+      setTimeout(()=>toast(`🎊 恭喜！${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`), 400);
+    }
+  }else{
+    quiz.streak = 0;
+    u.pet.total++;
+    u.pet.mood = Math.max(0, u.pet.mood - 4);
+    btn.classList.add('wrong');
+    fb.className = 'quiz-feedback bad';
+    fb.textContent = `😢 再想想，正确答案是 ${q.ans}`;
+  }
+  commit(u);
+  setTimeout(()=>{ nextQuestion(); drawQuestion(); }, 1100);
+}
+
+/* ---------- 成长档案 ---------- */
+function renderProfile(main, u){
+  const p = u.pet;
+  const acc = p.total? Math.round(p.correct/p.total*100) : 0;
+  const need = expNeed(p.level);
+  main.innerHTML = `
+    <div class="title">⭐ 成长档案</div>
+    <div class="subtitle">看看你和小宠物一起努力的成果</div>
+    <div class="profile-box">
+      <div class="card">
+        <div class="stat-row" style="margin-top:0">
+          <div class="stat"><div class="num">${p.level}</div><div class="lab">等级</div></div>
+          <div class="stat"><div class="num">${p.coins}</div><div class="lab">金币</div></div>
+          <div class="stat"><div class="num">${acc}%</div><div class="lab">正确率</div></div>
+        </div>
+        <div class="progress-list" style="margin-top:22px">
+          <div class="pitem">
+            <div class="top"><span>经验值</span><span>${p.exp} / ${need}</span></div>
+            <div class="bar"><i style="width:${Math.min(100,p.exp/need*100)}%"></i></div>
+          </div>
+          <div class="pitem">
+            <div class="top"><span>心情值</span><span>${Math.max(0,Math.min(100,p.mood))} / 100</span></div>
+            <div class="bar mood"><i style="width:${Math.max(0,Math.min(100,p.mood))}%"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="title" style="font-size:18px">📈 学习记录</div>
+        <div class="stat-row">
+          <div class="stat"><div class="num">${p.total}</div><div class="lab">总答题数</div></div>
+          <div class="stat"><div class="num">${p.correct}</div><div class="lab">答对数</div></div>
+        </div>
+        <div class="feed-tip" style="margin-top:18px">
+          当前伙伴：${petEmoji(p)} ${PETS[p.species].name}（${p.name}）<br>
+          进化路线：${PETS[p.species].stages.join(' → ')}<br>
+          再答 ${Math.ceil((need-p.exp)/10)} 题左右就能升到 Lv.${p.level+1} 啦！
+        </div>
+        <div class="home-actions">
+          <button class="btn" onclick="go('quiz')">继续答题</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ==================== 工具 ==================== */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* 启动：若已有会话直接进入 */
+if(currentUsername() && me()){ enterApp(); }
+</script>
+</body>
+</html>
