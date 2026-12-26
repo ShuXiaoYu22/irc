@@ -75,6 +75,10 @@
   .subj .em{font-size:44px}
   .subj .sn{font-weight:800;margin-top:10px}
   .subj .sd{font-size:12px;color:var(--muted);margin-top:4px}
+  .checkin{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff8ec;border:1.5px dashed var(--accent);border-radius:16px;padding:16px 18px;margin-bottom:18px}
+  .checkin.done{background:#f3f6ff;border-color:var(--line)}
+  .ck-title{font-weight:800;margin-bottom:2px}
+  .btn:disabled{opacity:.55;cursor:default;box-shadow:none}
   .profile-box{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .progress-list .pitem{margin-bottom:16px}
   .progress-list .pitem .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
@@ -151,6 +155,29 @@ function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
 
+/* ==================== 每日签到 ==================== */
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function yesterdayStr(){ const d=new Date(Date.now()-86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function getCheckin(u){ return u.checkin||{lastDate:'',streak:0,total:0}; }
+function doCheckin(){
+  const u=me(); if(!u) return;
+  const c=getCheckin(u);
+  if(c.lastDate===todayStr()){ toast('今天已经签到过啦'); return; }
+  c.streak = (c.lastDate===yesterdayStr()) ? c.streak+1 : 1;
+  c.total++;
+  const bonus=Math.min(c.streak,7);
+  const expGain=15+bonus*2, coinGain=10+bonus;
+  u.pet.exp+=expGain; u.pet.coins+=coinGain;
+  u.pet.mood=Math.min(100,u.pet.mood+5);
+  let leveled=false;
+  while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
+  c.lastDate=todayStr(); u.checkin=c;
+  commit(u);
+  if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
+  toast(`签到成功！连续 ${c.streak} 天，+${expGain} 经验 · +${coinGain} 金币`);
+  render();
+}
+
 /* ==================== 登录 / 注册 ==================== */
 let authMode='login';
 function switchAuth(m){
@@ -213,6 +240,7 @@ function render(){
 /* ---------- 主页 ---------- */
 function renderHome(main,u){
   const p=u.pet, need=expNeed(p.level), mood=Math.max(0,Math.min(100,p.mood));
+  const c=getCheckin(u), checked=c.lastDate===todayStr();
   main.innerHTML=`
     <div class="hero">
       <div class="card">
@@ -228,6 +256,13 @@ function renderHome(main,u){
         </div>
       </div>
       <div class="card">
+        <div class="checkin ${checked?'done':''}">
+          <div>
+            <div class="ck-title">📅 每日签到</div>
+            <div class="muted">连续 ${c.streak} 天 · 累计签到 ${c.total} 天</div>
+          </div>
+          <button class="btn ${checked?'ghost':'accent'} sm" ${checked?'disabled':''} onclick="doCheckin()">${checked?'今日已签到':'立即签到'}</button>
+        </div>
         <div class="title">成长进度</div>
         <div class="subtitle">答对题目获得经验，经验满了就升级进化！</div>
         <div class="progress-list">
@@ -236,7 +271,7 @@ function renderHome(main,u){
         </div>
         <div class="feed-tip">💡 选择下面一科开始答题，连续答对奖励更多哦！</div>
         <div class="subj-grid">
-          <a class="subj" href="math.html"><div class="em">🔢</div><div class="sn">数学</div><div class="sd">口算加减法、乘法</div></a>
+          <a class="subj" href="math.html"><div class="em">🔢</div><div class="sn">数学</div><div class="sd">20 以内加减法</div></a>
           <a class="subj" href="chinese.html"><div class="em">📖</div><div class="sn">语文</div><div class="sd">识字、拼音、古诗</div></a>
           <a class="subj" href="english.html"><div class="em">🔤</div><div class="sn">英语</div><div class="sd">字母、单词、颜色</div></a>
         </div>
