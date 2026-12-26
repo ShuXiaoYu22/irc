@@ -46,10 +46,12 @@
   .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
   .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
   .side-user .ava{font-size:30px}
+  .side-user .ava svg{width:30px;height:30px;display:block;margin:0 auto}
   .main{flex:1;min-width:0}
   .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
   .pet-stage{text-align:center;padding:20px 0}
   .pet-emoji{font-size:110px;line-height:1;animation:bounce 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(108,140,255,.3))}
+  .pet-emoji svg{width:110px;height:110px;display:block;margin:0 auto}
   @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
   .pet-name{font-size:22px;font-weight:800;margin-top:10px}
   .pet-level{display:inline-block;background:var(--accent);color:#fff;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700;margin-top:6px}
@@ -67,6 +69,7 @@
   .pet-option:hover{border-color:var(--primary);transform:translateY(-4px)}
   .pet-option.selected{border-color:var(--primary);background:#f3f6ff;box-shadow:var(--shadow)}
   .pet-option .em{font-size:60px}
+  .pet-option .em svg{width:60px;height:60px;display:block;margin:0 auto}
   .pet-option .pname{font-weight:800;margin:10px 0 4px}
   .pet-option .desc{font-size:12px;color:var(--muted)}
   .subj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
@@ -121,7 +124,7 @@
       <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
-      <button class="nav-item" data-view="pets" onclick="go('pets')"><span class="ic">🐱</span>选择宠物</button>
+      <button class="nav-item" data-view="pets" onclick="go('pets')"><span class="ic">🦸</span>选择宠物</button>
       <button class="nav-item" data-view="profile" onclick="go('profile')"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
       <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
@@ -142,15 +145,27 @@ function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
 const PETS = {
-  cat:    { name:'萌小猫', desc:'温柔又机灵的小伙伴', stages:['🐱','😸','👑🐱'] },
-  dog:    { name:'旺小狗', desc:'活泼热情，最爱奔跑', stages:['🐶','🐕','🐩'] },
-  dragon: { name:'小飞龙', desc:'勇敢好奇，潜力无限', stages:['🐲','🐉','🦖'] },
-  bunny:  { name:'跳跳兔', desc:'安静可爱，蹦蹦跳跳', stages:['🐰','🐇','🌟🐰'] }
+  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', main:'#e0443a', sub:'#7a4fd0' },
+  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', main:'#3a7de0', sub:'#e0443a' },
+  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', main:'#e0443a', sub:'#c9d2e0' },
+  ginga:{ name:'银河奥特曼', desc:'来自未来的光', main:'#3aa0e0', sub:'#c9d2e0' }
 };
-const DEFAULT_PET = { species:'cat', name:'小毛球', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+const DEFAULT_PET = { species:'tiga', name:'迪迦奥特曼', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
 function expNeed(level){ return level*20; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ return PETS[pet.species].stages[stageIndex(pet.level)]; }
+/* 生成奥特曼头像 SVG：main 主色，sub 副色，stage 进化阶段 */
+function ulmaSVG(main,sub,stage){
+  const eye = stage>=1 ? '#ffd93b' : '#eef3ff';
+  const ring = stage>=2 ? 'stroke="#ffd93b" stroke-width="4"' : '';
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="52" r="40" fill="${main}" ${ring}/>
+    <path d="M50 10 L41 25 L59 25 Z" fill="${sub}"/>
+    <ellipse cx="36" cy="48" rx="9" ry="12" fill="${eye}" stroke="#2b3350" stroke-width="2"/>
+    <ellipse cx="64" cy="48" rx="9" ry="12" fill="${eye}" stroke="#2b3350" stroke-width="2"/>
+    <line x1="42" y1="74" x2="58" y2="74" stroke="#2b3350" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+function petEmoji(pet){ const p=PETS[pet.species]; return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -222,7 +237,7 @@ function enterApp(){
   document.getElementById('app').style.display='block';
   const u=me();
   document.getElementById('sideName').textContent=currentUsername();
-  document.getElementById('sideAva').textContent=u.pet?petEmoji(u.pet):'🐣';
+  document.getElementById('sideAva').innerHTML=u.pet?petEmoji(u.pet):'🐣';
   if(!u.pet.species||!PETS[u.pet.species]) currentView='pets';
   render();
 }
@@ -231,7 +246,7 @@ function render(){
   const main=document.getElementById('mainView');
   const u=me(); if(!u){ logout(); return; }
   const p=u.pet;
-  document.getElementById('sideAva').textContent=petEmoji(p);
+  document.getElementById('sideAva').innerHTML=petEmoji(p);
   if(currentView==='home') renderHome(main,u);
   else if(currentView==='pets') renderPets(main,u);
   else if(currentView==='profile') renderProfile(main,u);
@@ -297,10 +312,10 @@ function renderPets(main,u){
     <div class="pet-grid">
       ${Object.entries(PETS).map(([key,pet])=>`
         <div class="pet-option ${cur===key?'selected':''}" onclick="choosePet('${key}')">
-          <div class="em">${pet.stages[0]}</div>
+          <div class="em">${ulmaSVG(pet.main,pet.sub,0)}</div>
           <div class="pname">${pet.name}</div>
           <div class="desc">${pet.desc}</div>
-          <div class="muted" style="margin-top:8px">进化：${pet.stages.join(' → ')}</div>
+          <div class="muted" style="margin-top:8px">进化：基础 → 觉醒 → 闪光</div>
         </div>`).join('')}
     </div>
     <div style="margin-top:22px" class="muted">更换宠物会保留你的等级、经验和金币。</div>`;
@@ -308,7 +323,7 @@ function renderPets(main,u){
 function choosePet(key){
   const u=me();
   u.pet.species=key;
-  if(!u.pet.name||u.pet.name==='小毛球') u.pet.name=PETS[key].name;
+  if(!u.pet.name) u.pet.name=PETS[key].name;
   commit(u); toast('已选择 '+PETS[key].name+'！'); currentView='home'; render();
 }
 
@@ -338,7 +353,7 @@ function renderProfile(main,u){
         </div>
         <div class="feed-tip" style="margin-top:18px">
           当前伙伴：${petEmoji(p)} ${PETS[p.species].name}（${p.name}）<br>
-          进化路线：${PETS[p.species].stages.join(' → ')}<br>
+          进化路线：基础 → 觉醒 → 闪光<br>
           再答 ${Math.ceil((need-p.exp)/10)} 题左右升到 Lv.${p.level+1}！
         </div>
         <div class="home-actions">
