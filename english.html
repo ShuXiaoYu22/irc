@@ -95,27 +95,75 @@ function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg
 function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
 if(!currentUsername()||!me()){ location.href='index.html'; }
 
-/* ==================== 【英语题库】小学一二年级 ====================
-   加题：照下面格式再加一行；q=题目，ans=正确答案，options=选项 */
+/* ==================== 【英语题库】一年级（字母 / 数字 / 颜色 / 单词 / 问候） ====================
+   加题：照下面格式再加一行；q=题目，ans=正确答案，options=四个选项 */
 const EN_BANK = [
+  /* 字母辨认 */
   { q:'下面哪个是英文字母 A？', ans:'A', options:['A','B','C','D'] },
-  { q:'“苹果” 的英文是？', ans:'apple', options:['apple','dog','cat','egg'] },
-  { q:'“猫” 的英文是？', ans:'cat', options:['dog','cat','pig','hen'] },
-  { q:'“狗” 的英文是？', ans:'dog', options:['cat','dog','cow','fox'] },
+  { q:'下面哪个是大写字母 B？', ans:'B', options:['D','B','P','R'] },
+  { q:'下面哪个是字母 C？', ans:'C', options:['G','O','C','Q'] },
+  { q:'下面哪个是字母 D？', ans:'D', options:['O','D','B','P'] },
+  { q:'下面哪个是字母 E？', ans:'E', options:['F','B','E','L'] },
+  { q:'下面哪个是字母 F？', ans:'F', options:['E','T','P','F'] },
+  { q:'下面哪个是字母 G？', ans:'G', options:['C','G','Q','O'] },
+  { q:'下面哪个是字母 H？', ans:'H', options:['N','M','H','K'] },
+  { q:'下面哪个是字母 I？', ans:'I', options:['L','I','J','T'] },
+  { q:'下面哪个是字母 M？', ans:'M', options:['N','W','M','H'] },
+  { q:'下面哪个是字母 P？', ans:'P', options:['R','B','F','P'] },
+  { q:'下面哪个是字母 S？', ans:'S', options:['Z','S','A','G'] },
+
+  /* 数字 1~10 */
+  { q:'数字 1 的英文是？', ans:'one', options:['one','two','three','four'] },
+  { q:'数字 2 的英文是？', ans:'two', options:['two','one','five','six'] },
+  { q:'数字 3 的英文是？', ans:'three', options:['ten','three','two','eight'] },
+  { q:'数字 4 的英文是？', ans:'four', options:['four','five','three','nine'] },
+  { q:'数字 5 的英文是？', ans:'five', options:['five','four','nine','seven'] },
+  { q:'数字 6 的英文是？', ans:'six', options:['six','seven','five','ten'] },
+  { q:'数字 7 的英文是？', ans:'seven', options:['seven','six','eight','three'] },
+  { q:'数字 8 的英文是？', ans:'eight', options:['eight','nine','seven','two'] },
+  { q:'数字 9 的英文是？', ans:'nine', options:['nine','ten','eight','five'] },
+  { q:'数字 10 的英文是？', ans:'ten', options:['two','one','ten','six'] },
+
+  /* 颜色 */
   { q:'红色的英文是？', ans:'red', options:['blue','red','green','yellow'] },
   { q:'蓝色的英文是？', ans:'blue', options:['red','blue','black','white'] },
   { q:'黄色的英文是？', ans:'yellow', options:['green','yellow','pink','gray'] },
   { q:'绿色的英文是？', ans:'green', options:['green','blue','red','brown'] },
-  { q:'数字 1 的英文是？', ans:'one', options:['one','two','three','four'] },
-  { q:'数字 2 的英文是？', ans:'two', options:['two','one','five','six'] },
-  { q:'数字 3 的英文是？', ans:'three', options:['ten','three','two','eight'] },
-  { q:'数字 5 的英文是？', ans:'five', options:['five','four','nine','seven'] },
+  { q:'黑色的英文是？', ans:'black', options:['white','black','gray','red'] },
+  { q:'白色的英文是？', ans:'white', options:['black','white','yellow','blue'] },
+  { q:'橙色的英文是？', ans:'orange', options:['orange','red','yellow','green'] },
+
+  /* 动物 */
+  { q:'“猫” 的英文是？', ans:'cat', options:['dog','cat','pig','hen'] },
+  { q:'“狗” 的英文是？', ans:'dog', options:['cat','dog','cow','fox'] },
+  { q:'“鸟” 的英文是？', ans:'bird', options:['fish','bird','pig','duck'] },
+  { q:'“鱼” 的英文是？', ans:'fish', options:['bird','fish','hen','cat'] },
+  { q:'“猪” 的英文是？', ans:'pig', options:['dog','pig','cow','hen'] },
+  { q:'“鸭子” 的英文是？', ans:'duck', options:['duck','bird','dog','cat'] },
+
+  /* 物品与食物 */
+  { q:'“苹果” 的英文是？', ans:'apple', options:['apple','dog','cat','egg'] },
   { q:'“鸡蛋” 的英文是？', ans:'egg', options:['egg','cup','book','bag'] },
+  { q:'“书” 的英文是？', ans:'book', options:['book','fish','milk','hat'] },
+  { q:'“书包” 的英文是？', ans:'bag', options:['bag','cup','pen','book'] },
+  { q:'“杯子” 的英文是？', ans:'cup', options:['cup','bag','hat','pen'] },
+  { q:'“钢笔” 的英文是？', ans:'pen', options:['bag','pen','cup','book'] },
+  { q:'“帽子” 的英文是？', ans:'hat', options:['hat','bag','cup','milk'] },
+  { q:'“牛奶” 的英文是？', ans:'milk', options:['water','milk','juice','tea'] },
+  { q:'“水” 的英文是？', ans:'water', options:['milk','water','egg','rice'] },
+  { q:'“蛋糕” 的英文是？', ans:'cake', options:['cake','bread','rice','fish'] },
+  { q:'“米饭” 的英文是？', ans:'rice', options:['egg','rice','cake','milk'] },
+
+  /* 英文意思反选 */
+  { q:'“apple” 是什么意思？', ans:'苹果', options:['苹果','鸡蛋','书','猫'] },
+  { q:'“dog” 是什么意思？', ans:'狗', options:['猫','狗','猪','鸟'] },
+  { q:'“book” 是什么意思？', ans:'书', options:['杯子','书包','书','帽子'] },
+  { q:'“red” 是什么意思？', ans:'红色', options:['蓝色','红色','绿色','黄色'] },
+
+  /* 问候用语 */
   { q:'见面打招呼说？', ans:'Hello', options:['Hello','Bye','Sorry','No'] },
   { q:'告别时说？', ans:'Bye', options:['Hi','Bye','Yes','OK'] },
-  { q:'下面哪个是大写字母 B？', ans:'B', options:['D','B','P','R'] },
-  { q:'“书” 的英文是？', ans:'book', options:['book','fish','milk','hat'] },
-  { q:'“牛奶” 的英文是？', ans:'milk', options:['water','milk','juice','tea'] },
+  { q:'早上见面可以说？', ans:'Hi', options:['Bye','Hi','Sorry','Goodbye'] },
 ];
 
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
