@@ -100,13 +100,12 @@ function ulmaSVG(main,sub,stage){
     <line x1="42" y1="74" x2="58" y2="74" stroke="#2b3350" stroke-width="3" stroke-linecap="round"/>
   </svg>`;
 }
-function petEmoji(pet){ const p=PETS[pet.species]; return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
+function petEmoji(pet){ const p=PETS[pet.species]||PETS.tiga; return ulmaSVG(p.main,p.sub,stageIndex(pet.level)); }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
 function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
 if(!currentUsername()||!me()){ location.href='index.html'; }
-
 /* ==================== 【语文题库】小学一二年级 ====================
    加题：照下面格式再加一行；q=题目，ans=正确答案，options=选项 */
 const CN_BANK = [
