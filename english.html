@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>萌宠学堂 · 英语</title>
+<style>
+  :root{
+    --bg:#f4f7ff; --card:#ffffff; --primary:#6c8cff; --primary-dark:#4f6fe0;
+    --accent:#ffb84d; --green:#5fc98a; --text:#2b3350; --muted:#8a92b2;
+    --line:#e6ebf7; --shadow:0 10px 30px rgba(108,140,255,.15); --radius:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  .btn{background:var(--primary);color:#fff;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:600;transition:.2s;box-shadow:0 6px 16px rgba(108,140,255,.35);text-decoration:none;display:inline-block}
+  .btn.ghost{background:#eef2ff;color:var(--primary-dark);box-shadow:none}
+  .btn.sm{padding:8px 14px;font-size:13px;border-radius:10px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+  .muted{color:var(--muted);font-size:13px}
+  .title{font-size:24px;font-weight:800}
+  .layout{display:flex;gap:22px;min-height:100vh}
+  .sidebar{width:230px;flex-shrink:0;background:#fff;border-radius:24px;padding:22px 16px;box-shadow:var(--shadow);align-self:flex-start;position:sticky;top:24px}
+  .sidebar .logo{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:24px;padding:0 8px}
+  .nav-item{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:14px;background:transparent;font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;text-decoration:none}
+  .nav-item .ic{font-size:19px}
+  .nav-item:hover{background:#f1f5ff}
+  .nav-item.active{background:var(--primary);color:#fff}
+  .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
+  .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
+  .side-user .ava{font-size:30px}
+  .main{flex:1;min-width:0}
+  .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+  .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
+  .quiz-q{font-size:26px;font-weight:800;text-align:center;margin:26px 0}
+  .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:19px;font-weight:700;transition:.15s}
+  .opt:hover{border-color:var(--primary);background:#eef2ff}
+  .opt.correct{background:#e3f7ec;border-color:var(--green);color:#2f9e63}
+  .opt.wrong{background:#ffe9ee;border-color:#ff5b7a;color:#e04466}
+  .opt:disabled{cursor:default}
+  .quiz-feedback{text-align:center;margin-top:20px;min-height:30px;font-size:18px;font-weight:700}
+  .quiz-feedback.good{color:#2f9e63}
+  .quiz-feedback.bad{color:#e04466}
+  .quiz-actions{display:flex;justify-content:center;gap:12px;margin-top:18px}
+  .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--text);color:#fff;padding:13px 22px;border-radius:14px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;bottom:56px}
+  @media (max-width:860px){.layout{flex-direction:column}.sidebar{position:static;width:100%}.opt-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">🐾 萌宠学堂</div>
+      <a class="nav-item" href="index.html"><span class="ic">🏠</span>主页</a>
+      <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
+      <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
+      <a class="nav-item active" href="english.html"><span class="ic">🔤</span>英语</a>
+      <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
+      <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
+    </aside>
+    <main class="main">
+      <div class="quiz-top">
+        <div class="title">🔤 英语单词</div>
+        <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
+      </div>
+      <div class="card" id="quizCard"></div>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ==================== 数据层（与其他页面共用） ==================== */
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
+function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
+function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
+function currentUsername(){ return localStorage.getItem(LS_SESSION) }
+function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
+function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+const PETS = {
+  cat:{name:'萌小猫',stages:['🐱','😸','👑🐱']},
+  dog:{name:'旺小狗',stages:['🐶','🐕','🐩']},
+  dragon:{name:'小飞龙',stages:['🐲','🐉','🦖']},
+  bunny:{name:'跳跳兔',stages:['🐰','🐇','🌟🐰']}
+};
+function expNeed(level){ return level*20; }
+function stageIndex(level){ return level>=5?2:level>=3?1:0; }
+function petEmoji(pet){ return PETS[pet.species].stages[stageIndex(pet.level)]; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let toastTimer;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
+if(!currentUsername()||!me()){ location.href='index.html'; }
+
+/* ==================== 【英语题库】小学一二年级 ====================
+   加题：照下面格式再加一行；q=题目，ans=正确答案，options=选项 */
+const EN_BANK = [
+  { q:'下面哪个是英文字母 A？', ans:'A', options:['A','B','C','D'] },
+  { q:'“苹果” 的英文是？', ans:'apple', options:['apple','dog','cat','egg'] },
+  { q:'“猫” 的英文是？', ans:'cat', options:['dog','cat','pig','hen'] },
+  { q:'“狗” 的英文是？', ans:'dog', options:['cat','dog','cow','fox'] },
+  { q:'红色的英文是？', ans:'red', options:['blue','red','green','yellow'] },
+  { q:'蓝色的英文是？', ans:'blue', options:['red','blue','black','white'] },
+  { q:'黄色的英文是？', ans:'yellow', options:['green','yellow','pink','gray'] },
+  { q:'绿色的英文是？', ans:'green', options:['green','blue','red','brown'] },
+  { q:'数字 1 的英文是？', ans:'one', options:['one','two','three','four'] },
+  { q:'数字 2 的英文是？', ans:'two', options:['two','one','five','six'] },
+  { q:'数字 3 的英文是？', ans:'three', options:['ten','three','two','eight'] },
+  { q:'数字 5 的英文是？', ans:'five', options:['five','four','nine','seven'] },
+  { q:'“鸡蛋” 的英文是？', ans:'egg', options:['egg','cup','book','bag'] },
+  { q:'见面打招呼说？', ans:'Hello', options:['Hello','Bye','Sorry','No'] },
+  { q:'告别时说？', ans:'Bye', options:['Hi','Bye','Yes','OK'] },
+  { q:'下面哪个是大写字母 B？', ans:'B', options:['D','B','P','R'] },
+  { q:'“书” 的英文是？', ans:'book', options:['book','fish','milk','hat'] },
+  { q:'“牛奶” 的英文是？', ans:'milk', options:['water','milk','juice','tea'] },
+];
+
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+let enPool=[];
+function makeEnglish(){
+  if(enPool.length===0) enPool=shuffle(EN_BANK.slice());
+  const item=enPool.pop();
+  return { q:item.q, ans:item.ans, options:shuffle(item.options) };
+}
+
+/* ==================== 答题流程 ==================== */
+let quiz={ question:null, locked:false, streak:0 };
+function refreshHeader(){
+  const u=me(); if(!u) return;
+  document.getElementById('sideName').textContent=currentUsername();
+  document.getElementById('sideAva').textContent=petEmoji(u.pet);
+  document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
+}
+function nextQuestion(){ quiz.question=makeEnglish(); quiz.locked=false; drawQuestion(); }
+function drawQuestion(){
+  const card=document.getElementById('quizCard');
+  const q=quiz.question;
+  card.innerHTML=`
+    <div class="quiz-q">${q.q}</div>
+    <div class="opt-grid">
+      ${q.options.map(o=>`<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${escapeHtml(o)}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qFeedback"></div>
+    <div class="quiz-actions">
+      <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ➡️</button>
+    </div>`;
+}
+function answer(btn,val){
+  if(quiz.locked) return;
+  quiz.locked=true;
+  const q=quiz.question, u=me(), fb=document.getElementById('qFeedback');
+  document.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; if(o.dataset.opt===q.ans) o.classList.add('correct'); });
+  if(val===q.ans){
+    quiz.streak++;
+    const bonus=quiz.streak>=3?5:0;
+    const expGain=10+bonus, coinGain=5+bonus;
+    u.pet.correct++; u.pet.total++;
+    u.pet.exp+=expGain; u.pet.coins+=coinGain;
+    u.pet.mood=Math.min(100,u.pet.mood+6);
+    fb.className='quiz-feedback good';
+    fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
+    let leveled=false;
+    while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
+    if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
+  }else{
+    quiz.streak=0;
+    u.pet.total++; u.pet.mood=Math.max(0,u.pet.mood-4);
+    btn.classList.add('wrong');
+    fb.className='quiz-feedback bad';
+    fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
+  }
+  commit(u); refreshHeader();
+  setTimeout(nextQuestion,1100);
+}
+refreshHeader();
+nextQuestion();
+</script>
+</body>
+</html>
