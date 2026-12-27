@@ -3,17 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>幸运大转盘｜萌宠学堂</title>
+<title>萌宠学堂 · 奖品仓库</title>
 <style>
   :root{
     --bg:#f4f7ff; --card:#ffffff; --primary:#6c8cff; --primary-dark:#4f6fe0;
-    --accent:#ffb84d; --green:#5fc98a; --pink:#ff8fb1; --text:#2b3350; --muted:#8a92b2;
+    --accent:#ffb84d; --green:#5fc98a; --text:#2b3350; --muted:#8a92b2;
     --line:#e6ebf7; --shadow:0 10px 30px rgba(108,140,255,.15); --radius:20px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
   button{font-family:inherit;cursor:pointer;border:none}
   .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  .btn{background:var(--primary);color:#fff;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:600;transition:.2s;box-shadow:0 6px 16px rgba(108,140,255,.35);text-decoration:none;display:inline-block}
+  .btn.ghost{background:#eef2ff;color:var(--primary-dark);box-shadow:none}
+  .btn.sm{padding:8px 14px;font-size:13px;border-radius:10px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+  .muted{color:var(--muted);font-size:13px}
+  .title{font-size:24px;font-weight:800}
   .layout{display:flex;gap:22px;min-height:100vh}
   .sidebar{width:230px;flex-shrink:0;background:#fff;border-radius:24px;padding:22px 16px;box-shadow:var(--shadow);align-self:flex-start;position:sticky;top:24px}
   .sidebar .logo{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:24px;padding:0 8px}
@@ -24,25 +30,19 @@
   .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
   .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
   .side-user .ava{font-size:30px}
+  .side-user .ava img{width:30px;height:30px;display:block;margin:0 auto}
+  .pet-img{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto}
+  .pet-img.s1{filter:drop-shadow(0 0 4px rgba(255,217,59,.85))}
+  .pet-img.s2{filter:drop-shadow(0 0 6px rgba(255,217,59,.95)) drop-shadow(0 0 12px rgba(255,217,59,.5))}
   .main{flex:1;min-width:0}
-  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
-  .btn{background:var(--primary);color:#fff;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:600;transition:.2s;box-shadow:0 6px 16px rgba(108,140,255,.35);text-decoration:none;display:inline-block}
-  .btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
-  .btn.accent{background:var(--accent);box-shadow:0 6px 16px rgba(255,184,77,.35)}
-  .btn:disabled{opacity:.55;cursor:default;box-shadow:none}
-  .wheel-wrap{position:relative;width:min(90vw,360px);aspect-ratio:1/1;margin:0 auto}
-  #wheelCanvas{width:100%;height:100%;display:block}
-  .pointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);z-index:10}
-  .pointer div{width:0;height:0;border-left:28px solid transparent;border-right:28px solid transparent;border-top:72px solid var(--accent);filter:drop-shadow(0 3px 4px rgba(0,0,0,0.25))}
-  .btn-group{display:flex;gap:14px;justify-content:center;margin-top:30px;flex-wrap:wrap}
-  .result-modal{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:none;align-items:center;justify-content:center;z-index:999}
-  .modal-content{background:#fff;padding:36px;border-radius:28px;text-align:center;width:min(88vw,360px);box-shadow:var(--shadow)}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+  .prize-item{padding:16px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .prize-name{font-weight:700;font-size:17px}
+  .prize-time{color:var(--muted);font-size:13px}
+  .empty{text-align:center;padding:40px;color:var(--muted)}
   .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--text);color:#fff;padding:13px 22px;border-radius:14px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s;pointer-events:none}
   .toast.show{opacity:1;bottom:56px}
-  @media (max-width:860px){
-    .layout{flex-direction:column}
-    .sidebar{position:static;width:100%}
-  }
+  @media (max-width:860px){.layout{flex-direction:column}.sidebar{position:static;width:100%}}
 </style>
 </head>
 <body>
@@ -50,52 +50,86 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="logo">🐾 萌宠学堂</div>
-      <a class="nav-item" href="index.html"><span class="ic">🏠</span>我的宠物</a>
+      <a class="nav-item" href="index.html"><span class="ic">🏠</span>主页</a>
       <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
-      <a class="nav-item active" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
-      <button class="nav-item" onclick="goProfile()"><span class="ic">⭐</span>成长档案</button>
+      <a class="nav-item active" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
-      <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
+      <div class="side-user">
+        <div class="ava" id="sideAva">🐣</div>
+        <div class="muted" id="sideName"></div>
+      </div>
     </aside>
     <main class="main">
-      <div class="card">
-        <div style="text-align:center;margin-bottom:20px">
-          <h2>🎡 幸运大转盘</h2>
-          <div>当前经验：<span id="expShow">0</span></div>
-        </div>
-        <div class="wheel-wrap">
-          <canvas id="wheelCanvas" width="360" height="360"></canvas>
-          <div class="pointer"><div></div></div>
-        </div>
-        <div class="btn-group">
-          <button class="btn" id="btnOnce" onclick="drawOne()">单次抽奖｜100经验</button>
-          <button class="btn accent" id="btnEleven" onclick="draw11()">十连（+1次）｜1000经验</button>
-        </div>
+      <div class="top">
+        <div class="title">🎁 我的奖品仓库</div>
+        <button class="btn ghost sm" onclick="clearAllPrize()">清空全部奖品</button>
       </div>
+      <div class="card" id="prizeBox"></div>
     </main>
-  </div>
-</div>
-
-<div class="result-modal" id="modal">
-  <div class="modal-content">
-    <h3>🎉 抽奖结果</h3>
-    <p id="resultText"></p>
-    <button class="btn" onclick="closeModal()">确定</button>
   </div>
 </div>
 <div id="toast" class="toast"></div>
 
 <script>
-// 和 index 完全一致的存储
-const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_PRIZES='pet_prizes_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
-function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
-function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
+function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// 读取奖品
+function getPrizes(){
+  try{
+    const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
+    return all[currentUsername()] || [];
+  }catch{ return []; }
+}
+// 保存奖品（转盘抽奖的时候调用这个）
+function addPrize(name){
+  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
+  const user = currentUsername();
+  if(!all[user]) all[user]=[];
+  all[user].unshift({ name, time: new Date().toLocaleString() });
+  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
+  renderPrize();
+}
+// 清空当前用户奖品
+function clearAllPrize(){
+  if(!confirm("确定清空所有奖品吗？")) return;
+  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
+  delete all[currentUsername()];
+  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
+  toast("已清空");
+  renderPrize();
+}
+
+function renderPrize(){
+  const box = document.getElementById('prizeBox');
+  const list = getPrizes();
+  if(list.length === 0){
+    box.innerHTML = `<div class="empty">还没有奖品，快去大转盘抽奖吧✨</div>`;
+    return;
+  }
+  box.innerHTML = list.map(p=>`
+    <div class="prize-item">
+      <div class="prize-name">${escapeHtml(p.name)}</div>
+      <div class="prize-time">${escapeHtml(p.time)}</div>
+    </div>
+  `).join('');
+}
+
+// 头像名字（和你之前一套）
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
   zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
@@ -103,201 +137,18 @@ const PETS = {
   ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
 };
 function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
-function petEmoji(pet){
-  const p=petInfo(pet);
-  return `<img style="width:32px;height:32px;object-fit:contain" src="${p.img}">`;
-}
-let toastTimer;
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+function stageIndex(level){ return level>=5?2:level>=3?1:0; }
+function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
 
-// Canvas 转盘
-const canvas = document.getElementById('wheelCanvas');
-const ctx = canvas.getContext('2d');
-const R = 170;
-const centerX = 180;
-const centerY = 180;
-
-const prizeList = [
-  { name: "🍀谢谢参与", color: "#fff1ee", weight: 8, type: "none" },
-  { name: "💰金币200", color: "#fff6cc", weight: 24, type: "coin", val: 200 },
-  { name: "❤️心情回满", color: "#e8deff", weight: 20, type: "moodFull" },
-  { name: "✨碎片", color: "#dcfce7", weight: 18, type: "fragment", val: 1 },
-  { name: "📘改名卡", color: "#ffe8f0", weight: 12, type: "rename", val: 1 },
-  { name: "🪙金币500", color: "#e0edff", weight: 10, type: "coin", val: 500 },
-  { name: "⭐稀有碎片", color: "#fff2cc", weight: 5, type: "rareFragment", val: 1 },
-  { name: "🎁惊喜礼包", color: "#f3e8ff", weight: 7, type: "gift" },
-];
-const sectorAngle = (Math.PI * 2) / prizeList.length;
-
-let rotateDeg = 0;
-let spinning = false;
-let animId = null;
-
-function drawWheel(baseRotate = 0) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  ctx.translate(centerX, centerY);
-  ctx.rotate(baseRotate * Math.PI / 180);
-
-  for (let i = 0; i < prizeList.length; i++) {
-    const p = prizeList[i];
-    const start = i * sectorAngle - Math.PI / 2;
-    const end = start + sectorAngle;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, R, start, end);
-    ctx.closePath();
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const midAngle = start + sectorAngle / 2;
-    ctx.save();
-    ctx.rotate(midAngle);
-    ctx.fillStyle = "#222";
-    ctx.font = "bold 15px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(p.name, R * 0.62, 6);
-    ctx.restore();
-  }
-  ctx.beginPath();
-  ctx.arc(0, 0, R, 0, Math.PI * 2);
-  ctx.strokeStyle = "#ffd700";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, 16, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff";
-  ctx.fill();
-  ctx.restore();
+function refreshHeader(){
+  const u=me(); if(!u) return;
+  document.getElementById('sideName').textContent=currentUsername();
+  document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
 }
 
-function animate() {
-  drawWheel(rotateDeg);
-  animId = requestAnimationFrame(animate);
-}
-animate();
-
-function getPrize() {
-  let total = prizeList.reduce((s, i) => s + i.weight, 0);
-  let r = Math.random() * total;
-  for (const p of prizeList) {
-    r -= p.weight;
-    if (r <= 0) return p;
-  }
-  return prizeList[0];
-}
-
-function spinToPrize(prize, onEnd) {
-  if (spinning) return;
-  spinning = true;
-  cancelAnimationFrame(animId);
-  const idx = prizeList.indexOf(prize);
-  const target = rotateDeg + 1440 + (idx * 45 + 22.5);
-  const start = rotateDeg;
-  const dur = 3200;
-  const t0 = performance.now();
-
-  function easeOut(t) {
-    return 1 - Math.pow(1 - t, 3);
-  }
-  function tick(now) {
-    const t = Math.min(1, (now - t0) / dur);
-    rotateDeg = start + (target - start) * easeOut(t);
-    drawWheel(rotateDeg);
-    if (t < 1) {
-      requestAnimationFrame(tick);
-    } else {
-      spinning = false;
-      animate();
-      onEnd();
-    }
-  }
-  requestAnimationFrame(tick);
-}
-
-// 奖励加到宠物数据
-function applyReward(pet, prize) {
-  if (prize.type === "coin") pet.coins += prize.val;
-  if (prize.type === "moodFull") pet.mood = 100;
-  if (prize.type === "fragment") pet.fragment += prize.val;
-  if (prize.type === "rareFragment") pet.rareFragment += prize.val;
-  if (prize.type === "rename") pet.renameCard += prize.val;
-  if (prize.type === "gift") {
-    pet.coins += 300;
-    pet.mood = 100;
-  }
-}
-
-function refreshUI() {
-  const u = me();
-  if (!u) { location.href = "index.html"; return; }
-  document.getElementById("expShow").textContent = u.pet.exp;
-  document.getElementById("sideName").textContent = currentUsername();
-  document.getElementById("sideAva").innerHTML = petEmoji(u.pet);
-  document.getElementById("btnOnce").disabled = u.pet.exp < 100 || spinning;
-  document.getElementById("btnEleven").disabled = u.pet.exp < 1000 || spinning;
-}
-
-function showResult(text) {
-  document.getElementById("resultText").innerText = text;
-  document.getElementById("modal").style.display = "flex";
-}
-function closeModal() {
-  document.getElementById("modal").style.display = "none";
-}
-
-function drawOne() {
-  const u = me();
-  if (!u || u.pet.exp < 100 || spinning) return;
-  const prize = getPrize();
-  u.pet.exp -= 100;
-  commit(u);
-  spinToPrize(prize, () => {
-    applyReward(u.pet, prize);
-    commit(u);
-    showResult(`恭喜获得：${prize.name}`);
-    refreshUI();
-  });
-}
-
-function draw11() {
-  const u = me();
-  if (!u || u.pet.exp < 1000 || spinning) return;
-  u.pet.exp -= 1000;
-  commit(u);
-  const list = [];
-  for (let i = 0; i < 11; i++) list.push(getPrize());
-  let sumCoin = 0, fullMood = false, frag = 0, rareFrag = 0, rename = 0, gift = false;
-  list.forEach(p => {
-    applyReward(u.pet, p);
-    if (p.type === "coin") sumCoin += p.val;
-    if (p.type === "moodFull") fullMood = true;
-    if (p.type === "fragment") frag += 1;
-    if (p.type === "rareFragment") rareFrag += 1;
-    if (p.type === "rename") rename += 1;
-    if (p.type === "gift") gift = true;
-  });
-  commit(u);
-  const lastPrize = list[10];
-  spinToPrize(lastPrize, () => {
-    let msg = `十连汇总：\n金币+${sumCoin}，碎片×${frag}，稀有碎片×${rareFrag}，改名卡×${rename}`;
-    if (fullMood) msg += "，心情已回满";
-    if (gift) msg += "，抽到惊喜礼包！";
-    showResult(msg);
-    refreshUI();
-  });
-}
-
-function goProfile() { location.href = "index.html#profile"; }
-function logout() {
-  localStorage.removeItem(LS_SESSION);
-  location.href = "index.html";
-}
-
-refreshUI();
+if(!currentUsername()||!me()){ location.href='index.html'; }
+refreshHeader();
+renderPrize();
 </script>
 </body>
 </html>
