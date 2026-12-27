@@ -57,21 +57,21 @@
 <div class="wrap">
   <div class="layout">
     <aside class="sidebar">
-      <div class="logo">🐾 萌宠学堂</div>
-      <a class="nav-item" href="index.html"><span class="ic">🏠</span>主页</a>
-      <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
-      <a class="nav-item active" href="chinese.html"><span class="ic">📖</span>语文</a>
-      <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
-      <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
+      <div class="logo">?? 萌宠学堂</div>
+      <a class="nav-item" href="index.html"><span class="ic">??</span>主页</a>
+      <a class="nav-item" href="math.html"><span class="ic">??</span>数学</a>
+      <a class="nav-item active" href="chinese.html"><span class="ic">??</span>语文</a>
+      <a class="nav-item" href="english.html"><span class="ic">??</span>英语</a>
+      <button class="nav-item danger" onclick="logout()"><span class="ic">??</span>退出登录</button>
       <div class="side-user">
-        <div class="ava" id="sideAva">🐣</div>
+        <div class="ava" id="sideAva">??</div>
         <div class="muted" id="sideName"></div>
       </div>
     </aside>
     <main class="main">
       <div class="quiz-top">
-        <div class="title">📖 语文练习</div>
-        <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
+        <div class="title">?? 语文练习</div>
+        <div class="chip" id="statusChip">?? 0 金币 · Lv.1</div>
       </div>
       <div class="card" id="quizCard"></div>
     </main>
@@ -123,7 +123,7 @@ function makeChoiceList(answer, pool){
 }
 
 function makeChinese(){
-  const type = rand(0,8);
+  const type = rand(0,13);
   let qText, ans, optList;
 
   // 0：拼音选词语
@@ -239,7 +239,7 @@ function makeChinese(){
     ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 7：笔画数 新增
+  // 7：笔画数
   else if(type === 7){
     const list = [
       {q:"“山”一共有几画？",r:"3画",wrong:"2画、4画、5画"},
@@ -248,20 +248,92 @@ function makeChinese(){
       {q:"“火”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
       {q:"“手”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
       {q:"“云”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
+      {q:"“口”一共有几画？",r:"3画",wrong:"2画、4画、5画"},
+      {q:"“耳”一共有几画？",r:"6画",wrong:"5画、7画、8画"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 8：多音字组词 新增
-  else {
+  // 8：多音字组词
+  else if(type === 8){
     const list = [
       {q:"“乐”读 yuè，可以组哪个词？",r:"音乐",wrong:"快乐、开心、乐园"},
       {q:"“长”读 zhǎng，可以组哪个词？",r:"长大",wrong:"长短、长绳、长跑"},
       {q:"“着”读 zháo，可以组哪个词？",r:"着火",wrong:"看着、跟着、沿着"},
       {q:"“数”读 shù，可以组哪个词？",r:"数字",wrong:"数星星、数一下、数清"},
       {q:"“觉”读 jué，可以组哪个词？",r:"感觉",wrong:"睡觉、午觉、睡熟"},
+      {q:"“行”读 háng，可以组哪个词？",r:"银行",wrong:"行走、行人、飞行"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 9：声母
+  else if(type === 9){
+    const list = [
+      {q:"下面哪一个是声母？",r:"b",wrong:"ai、er、zhi"},
+      {q:"下面哪一个是声母？",r:"sh",wrong:"an、un、ye"},
+      {q:"下面哪一个是声母？",r:"k",wrong:"ing、ao、ri"},
+      {q:"下面哪一个是声母？",r:"m",wrong:"ei、in、yuan"},
+      {q:"下面哪一个是声母？",r:"zh",wrong:"ou、en、yi"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 10：韵母（单韵母、复韵母）
+  else if(type === 10){
+    const list = [
+      {q:"下面哪一个是韵母？",r:"ai",wrong:"g、ch、shi"},
+      {q:"下面哪一个是韵母？",r:"ei",wrong:"t、s、wu"},
+      {q:"下面哪一个是韵母？",r:"ao",wrong:"d、r、yu"},
+      {q:"下面哪一个是韵母？",r:"ou",wrong:"n、z、yin"},
+      {q:"下面哪一个是单韵母？",r:"o",wrong:"ui、an、ying"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 11：整体认读音节
+  else if(type === 11){
+    const list = [
+      {q:"下面哪一个是整体认读音节？",r:"zhi",wrong:"h、ui、an"},
+      {q:"下面哪一个是整体认读音节？",r:"shi",wrong:"l、ao、en"},
+      {q:"下面哪一个是整体认读音节？",r:"yuan",wrong:"q、ou、in"},
+      {q:"下面哪一个是整体认读音节？",r:"ying",wrong:"x、ei、un"},
+      {q:"下面哪一个是整体认读音节？",r:"wu",wrong:"p、ai、ang"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 12：前鼻韵母
+  else if(type === 12){
+    const list = [
+      {q:"下面哪一个是前鼻韵母？",r:"an",wrong:"ai、ang、zh"},
+      {q:"下面哪一个是前鼻韵母？",r:"en",wrong:"ei、eng、sh"},
+      {q:"下面哪一个是前鼻韵母？",r:"in",wrong:"ao、ing、ch"},
+      {q:"下面哪一个是前鼻韵母？",r:"un",wrong:"ou、ong、z"},
+      {q:"下面哪一个是前鼻韵母？",r:"ün",wrong:"ui、iang、c"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 13：后鼻韵母
+  else {
+    const list = [
+      {q:"下面哪一个是后鼻韵母？",r:"ang",wrong:"an、ai、b"},
+      {q:"下面哪一个是后鼻韵母？",r:"eng",wrong:"en、ei、f"},
+      {q:"下面哪一个是后鼻韵母？",r:"ing",wrong:"in、ao、d"},
+      {q:"下面哪一个是后鼻韵母？",r:"ong",wrong:"un、ou、g"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
@@ -282,7 +354,7 @@ function refreshHeader(){
   const u=me(); if(!u) return;
   document.getElementById('sideName').textContent=currentUsername();
   document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
-  document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
+  document.getElementById('statusChip').textContent=`?? ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
 function nextQuestion(){ quiz.question=makeChinese(); quiz.locked=false; drawQuestion(); }
 function drawQuestion(){
@@ -295,7 +367,7 @@ function drawQuestion(){
     </div>
     <div class="quiz-feedback" id="qFeedback"></div>
     <div class="quiz-actions">
-      <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ➡️</button>
+      <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ??</button>
     </div>`;
 }
 function answer(btn,val){
@@ -311,17 +383,17 @@ function answer(btn,val){
     u.pet.exp+=expGain; u.pet.coins+=coinGain;
     u.pet.mood=Math.min(100,u.pet.mood+6);
     fb.className='quiz-feedback good';
-    fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
+    fb.textContent=`?? 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
     let leveled=false;
     while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
-    if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
+    if(leveled) setTimeout(()=>toast(`?? ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
     u.pet.total++;
     u.pet.mood=Math.max(0,u.pet.mood-4);
     btn.classList.add('wrong');
     fb.className='quiz-feedback bad';
-    fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
+    fb.textContent=`?? 再想想，正确答案是 ${q.ans}`;
   }
   commit(u); refreshHeader();
   setTimeout(nextQuestion,1100);
