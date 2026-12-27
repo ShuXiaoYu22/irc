@@ -114,10 +114,22 @@ if(!currentUsername()||!me()){ location.href='index.html'; }
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 
-function speakText(text){
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'en-US';
-  speechSynthesis.speak(utter);
+// 优化朗读，适配QQ浏览器
+function speakText(text) {
+  if (!text || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    // 先尝试取声音，取不到就直接用默认
+    let voices = speechSynthesis.getVoices();
+    const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+    if (enVoice) utter.voice = enVoice;
+    speechSynthesis.speak(utter);
+  } catch (err) {
+    console.log('朗读异常：', err);
+  }
 }
 
 function makeChoiceList(answer, pool){
@@ -314,8 +326,11 @@ function answer(btn,val){
   if(quiz.locked) return;
   quiz.locked=true;
   const q=quiz.question, u=me(), fb=document.getElementById('qFeedback');
-  document.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; if(o.dataset.opt===q.ans) o.classList.add('correct'); });
-  speakText(q.speak);
+  document.querySelectorAll('.opt').forEach(o=>{
+    o.disabled=true;
+    if(o.dataset.opt===q.ans) o.classList.add('correct');
+  });
+
   if(val===q.ans){
     quiz.streak++;
     const bonus=quiz.streak>=3?5:0;
@@ -326,7 +341,11 @@ function answer(btn,val){
     fb.className='quiz-feedback good';
     fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
     let leveled=false;
-    while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
+    while(u.pet.exp>=expNeed(u.pet.level)){
+      u.pet.exp-=expNeed(u.pet.level);
+      u.pet.level++;
+      leveled=true;
+    }
     if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
@@ -336,8 +355,13 @@ function answer(btn,val){
     fb.className='quiz-feedback bad';
     fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
   }
-  commit(u); refreshHeader();
-  setTimeout(nextQuestion,1100);
+  commit(u);
+  refreshHeader();
+
+  // 固定时间跳下一题，不受朗读影响
+  setTimeout(function(){
+    nextQuestion();
+  },1100);
 }
 
 refreshHeader();
