@@ -57,21 +57,21 @@
 <div class="wrap">
   <div class="layout">
     <aside class="sidebar">
-      <div class="logo">?? 萌宠学堂</div>
-      <a class="nav-item" href="index.html"><span class="ic">??</span>主页</a>
-      <a class="nav-item" href="math.html"><span class="ic">??</span>数学</a>
-      <a class="nav-item active" href="chinese.html"><span class="ic">??</span>语文</a>
-      <a class="nav-item" href="english.html"><span class="ic">??</span>英语</a>
-      <button class="nav-item danger" onclick="logout()"><span class="ic">??</span>退出登录</button>
+      <div class="logo">🐾 萌宠学堂</div>
+      <a class="nav-item" href="index.html"><span class="ic">🏠</span>主页</a>
+      <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
+      <a class="nav-item active" href="chinese.html"><span class="ic">📖</span>语文</a>
+      <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
+      <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
       <div class="side-user">
-        <div class="ava" id="sideAva">??</div>
+        <div class="ava" id="sideAva">🐣</div>
         <div class="muted" id="sideName"></div>
       </div>
     </aside>
     <main class="main">
       <div class="quiz-top">
-        <div class="title">?? 语文练习</div>
-        <div class="chip" id="statusChip">?? 0 金币 · Lv.1</div>
+        <div class="title">📖 语文练习</div>
+        <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
       </div>
       <div class="card" id="quizCard"></div>
     </main>
@@ -354,7 +354,7 @@ function refreshHeader(){
   const u=me(); if(!u) return;
   document.getElementById('sideName').textContent=currentUsername();
   document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
-  document.getElementById('statusChip').textContent=`?? ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
+  document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
 function nextQuestion(){ quiz.question=makeChinese(); quiz.locked=false; drawQuestion(); }
 function drawQuestion(){
@@ -367,7 +367,7 @@ function drawQuestion(){
     </div>
     <div class="quiz-feedback" id="qFeedback"></div>
     <div class="quiz-actions">
-      <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ??</button>
+      <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ➡️</button>
     </div>`;
 }
 function answer(btn,val){
@@ -383,17 +383,17 @@ function answer(btn,val){
     u.pet.exp+=expGain; u.pet.coins+=coinGain;
     u.pet.mood=Math.min(100,u.pet.mood+6);
     fb.className='quiz-feedback good';
-    fb.textContent=`?? 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
+    fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
     let leveled=false;
     while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
-    if(leveled) setTimeout(()=>toast(`?? ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
+    if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
     u.pet.total++;
     u.pet.mood=Math.max(0,u.pet.mood-4);
     btn.classList.add('wrong');
     fb.className='quiz-feedback bad';
-    fb.textContent=`?? 再想想，正确答案是 ${q.ans}`;
+    fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
   }
   commit(u); refreshHeader();
   setTimeout(nextQuestion,1100);
