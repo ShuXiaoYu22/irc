@@ -55,7 +55,7 @@
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
       <a class="nav-item active" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
-           <a class="nav-item" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
+      <a class="nav-item" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
       <button class="nav-item" onclick="goProfile()"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
       <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
@@ -89,12 +89,27 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_PRIZES='pet_prizes_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
 function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
+// ===== 奖品仓库保存函数（和仓库页面统一）=====
+function getPrizes(){
+  try{
+    const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
+    return all[currentUsername()] || [];
+  }catch{ return []; }
+}
+function addPrize(prizeName){
+  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
+  const user = currentUsername();
+  if(!all[user]) all[user]=[];
+  all[user].unshift({ name: prizeName, time: new Date().toLocaleString() });
+  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
+}
 
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
@@ -256,6 +271,7 @@ function drawOne() {
   commit(u);
   spinToPrize(prize, () => {
     applyReward(u.pet, prize);
+    addPrize(prize.name); // 存入仓库
     commit(u);
     showResult(`恭喜获得：${prize.name}`);
     refreshUI();
@@ -269,7 +285,11 @@ function draw11() {
   u.pet.coins = coins - 1000;
   commit(u);
   const list = [];
-  for (let i = 0; i < 11; i++) list.push(getPrize());
+  for (let i = 0; i < 11; i++) {
+    const p = getPrize();
+    list.push(p);
+    addPrize(p.name); // 十连每一个都存入仓库
+  }
   let sumCoin = 0, fullMood = false, frag = 0, rareFrag = 0, rename = 0, gift = false;
   list.forEach(p => {
     applyReward(u.pet, p);
