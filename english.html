@@ -123,70 +123,141 @@ function makeChoiceList(answer, pool){
 }
 
 function makeEnglish(){
-  const type = rand(0,4);
+  const type = rand(0,7);
   let qText, ans, optList;
 
-  // 0：单词中文意思
+  // 0：数字单词
   if(type === 0){
     const list = [
-      {e:"cat",c:"猫",wrong:"狗、鸭子、鸟"},
-      {e:"dog",c:"狗",wrong:"猫、猪、鱼"},
-      {e:"book",c:"书",wrong:"铅笔、书包、尺子"},
-      {e:"red",c:"红色",wrong:"蓝色、黄色、绿色"},
-      {e:"pen",c:"钢笔",wrong:"橡皮、桌子、书包"},
-      {e:"apple",c:"苹果",wrong:"香蕉、橙子、梨"},
+      {q:"数字 3 的英文是？",r:"three",wrong:"two、five、seven"},
+      {q:"数字 5 的英文是？",r:"five",wrong:"four、six、nine"},
+      {q:"数字 7 的英文是？",r:"seven",wrong:"eight、ten、one"},
+      {q:"数字 9 的英文是？",r:"nine",wrong:"six、three、two"},
+      {q:"数字 10 的英文是？",r:"ten",wrong:"one、four、eight"},
+      {q:"数字 1 的英文是？",r:"one",wrong:"two、three、four"},
+      {q:"数字 2 的英文是？",r:"two",wrong:"one、five、six"},
+      {q:"数字 4 的英文是？",r:"four",wrong:"five、seven、nine"},
+      {q:"数字 6 的英文是？",r:"six",wrong:"seven、eight、ten"},
+      {q:"数字 8 的英文是？",r:"eight",wrong:"nine、three、one"},
     ];
     const item = list[rand(0,list.length-1)];
-    qText = `单词“${item.e}”的中文意思是？`;
-    ans = item.c;
+    qText = item.q;
+    ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 1：中文选英文
+  // 1：颜色
   else if(type === 1){
     const list = [
-      {c:"鸭子",e:"duck",wrong:"cat、pig、bird"},
-      {c:"尺子",e:"ruler",wrong:"eraser、pen、bag"},
-      {c:"黄色",e:"yellow",wrong:"red、blue、black"},
-      {c:"眼睛",e:"eye",wrong:"ear、nose、mouth"},
-      {c:"书包",e:"bag",wrong:"book、pencil、crayon"},
+      {q:"红色的英文是？",r:"red",wrong:"blue、green、yellow"},
+      {q:"蓝色的英文是？",r:"blue",wrong:"red、black、white"},
+      {q:"绿色的英文是？",r:"green",wrong:"yellow、brown、orange"},
+      {q:"黄色的英文是？",r:"yellow",wrong:"purple、pink、red"},
+      {q:"黑色的英文是？",r:"black",wrong:"white、blue、green"},
+      {q:"白色的英文是？",r:"white",wrong:"black、orange、pink"},
+      {q:"橙色的英文是？",r:"orange",wrong:"brown、red、purple"},
+      {q:"粉色的英文是？",r:"pink",wrong:"yellow、blue、green"},
     ];
     const item = list[rand(0,list.length-1)];
-    qText = `“${item.c}”对应的英文单词是？`;
-    ans = item.e;
+    qText = item.q;
+    ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 2：情景对话
+  // 2：动物
   else if(type === 2){
     const list = [
-      {q:"别人对你说 Hello，你应该说？",r:"Hello",wrong:"Goodbye、Thank you、Sorry"},
-      {q:"想跟别人说再见，可以说？",r:"Goodbye",wrong:"Hi、Thank you、Yes"},
-      {q:"别人给你东西，你要说？",r:"Thank you",wrong:"Goodbye、Hello、OK"},
-      {q:"想介绍自己，可以说？",r:"I'm...",wrong:"What's this、Good morning、See you"},
+      {q:"cat 的中文意思是？",r:"小猫",wrong:"小狗、小鸟、小鱼"},
+      {q:"dog 的中文意思是？",r:"小狗",wrong:"小猫、鸭子、兔子"},
+      {q:"bird 的中文意思是？",r:"小鸟",wrong:"老虎、猴子、大象"},
+      {q:"duck 的中文意思是？",r:"鸭子",wrong:"猪、猫、鸟"},
+      {q:"rabbit 的中文意思是？",r:"兔子",wrong:"熊、蛇、鸡"},
+      {q:"tiger 的中文意思是？",r:"老虎",wrong:"狮子、熊猫、猴子"},
+      {q:"panda 的中文意思是？",r:"熊猫",wrong:"大象、长颈鹿、松鼠"},
+      {q:"monkey 的中文意思是？",r:"猴子",wrong:"老虎、兔子、鸭子"},
+      {q:"elephant 的中文意思是？",r:"大象",wrong:"河马、牛、羊"},
+      {q:"bear 的中文意思是？",r:"熊",wrong:"狐狸、猫、狗"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 3：颜色单词
+  // 3：文具
   else if(type === 3){
     const list = [
-      {q:"blue 是哪一种颜色？",r:"蓝色",wrong:"红色、绿色、白色"},
-      {q:"green 是哪一种颜色？",r:"绿色",wrong:"黄色、黑色、橙色"},
-      {q:"black 是哪一种颜色？",r:"黑色",wrong:"白色、红色、紫色"},
+      {q:"pencil 的中文意思是？",r:"铅笔",wrong:"钢笔、尺子、橡皮"},
+      {q:"pen 的中文意思是？",r:"钢笔",wrong:"书包、书本、蜡笔"},
+      {q:"ruler 的中文意思是？",r:"尺子",wrong:"铅笔、橡皮、文具盒"},
+      {q:"eraser 的中文意思是？",r:"橡皮",wrong:"书包、本子、笔袋"},
+      {q:"bag 的中文意思是？",r:"书包",wrong:"桌子、椅子、书"},
+      {q:"book 的中文意思是？",r:"书",wrong:"铅笔、尺子、橡皮"},
+      {q:"crayon 的中文意思是？",r:"蜡笔",wrong:"钢笔、本子、尺子"},
+      {q:"pencil-box 的中文意思是？",r:"文具盒",wrong:"书包、书本、铅笔"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 4：数字英文
+  // 4：身体部位
+  else if(type === 4){
+    const list = [
+      {q:"eye 的中文意思是？",r:"眼睛",wrong:"耳朵、鼻子、嘴巴"},
+      {q:"ear 的中文意思是？",r:"耳朵",wrong:"头、手、脚"},
+      {q:"nose 的中文意思是？",r:"鼻子",wrong:"嘴巴、眼睛、脸"},
+      {q:"mouth 的中文意思是？",r:"嘴巴",wrong:"手臂、腿、头"},
+      {q:"hand 的中文意思是？",r:"手",wrong:"脚、胳膊、脸"},
+      {q:"foot 的中文意思是？",r:"脚",wrong:"手、头、眼睛"},
+      {q:"head 的中文意思是？",r:"头",wrong:"身体、耳朵、鼻子"},
+      {q:"face 的中文意思是？",r:"脸",wrong:"嘴巴、脖子、肩膀"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 5：大小写字母
+  else if(type === 5){
+    const list = [
+      {q:"大写 B 对应的小写是？",r:"b",wrong:"d、p、q"},
+      {q:"大写 D 对应的小写是？",r:"d",wrong:"b、p、g"},
+      {q:"大写 P 对应的小写是？",r:"p",wrong:"q、b、d"},
+      {q:"大写 Q 对应的小写是？",r:"q",wrong:"p、g、d"},
+      {q:"小写 f 对应的大写是？",r:"F",wrong:"E、T、L"},
+      {q:"小写 g 对应的大写是？",r:"G",wrong:"C、J、K"},
+      {q:"小写 m 对应的大写是？",r:"M",wrong:"N、W、V"},
+      {q:"小写 n 对应的大写是？",r:"N",wrong:"M、H、R"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 6：日常物品
+  else if(type === 6){
+    const list = [
+      {q:"desk 的中文意思是？",r:"桌子",wrong:"椅子、床、门"},
+      {q:"chair 的中文意思是？",r:"椅子",wrong:"桌子、窗户、黑板"},
+      {q:"door 的中文意思是？",r:"门",wrong:"窗、墙、地板"},
+      {q:"window 的中文意思是？",r:"窗户",wrong:"门、黑板、桌子"},
+      {q:"blackboard 的中文意思是？",r:"黑板",wrong:"墙、书本、椅子"},
+      {q:"school 的中文意思是？",r:"学校",wrong:"家、公园、动物园"},
+      {q:"home 的中文意思是？",r:"家",wrong:"学校、超市、公园"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 7：问候短句
   else {
     const list = [
-      {q:"数字 3 的英文是？",r:"three",wrong:"one、two、four"},
-      {q:"数字 five 是几？",r:"5",wrong:"3、4、6"},
-      {q:"数字 7 的英文是？",r:"seven",wrong:"six、eight、nine"},
-      {q:"ten 代表数字几？",r:"10",wrong:"9、8、7"},
+      {q:"Hello 的意思是？",r:"你好",wrong:"再见、谢谢、对不起"},
+      {q:"Goodbye 的意思是？",r:"再见",wrong:"早上好、晚安、谢谢"},
+      {q:"Thank you 的意思是？",r:"谢谢你",wrong:"对不起、你好、再见"},
+      {q:"Sorry 的意思是？",r:"对不起",wrong:"很好、早上好、再见"},
+      {q:"Good morning 的意思是？",r:"早上好",wrong:"晚上好、晚安、下午好"},
+      {q:"Good afternoon 的意思是？",r:"下午好",wrong:"早上好、晚安、再见"},
+      {q:"Good evening 的意思是？",r:"晚上好",wrong:"早上好、晚安、谢谢"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
