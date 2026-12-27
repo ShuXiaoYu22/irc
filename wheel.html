@@ -55,7 +55,7 @@
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
       <a class="nav-item active" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
-      <a class="nav-item" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
+      <a class="nav-item" href="warehouse.html"><span class="ic">🎁</span>道具背包</a>
       <button class="nav-item" onclick="goProfile()"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
       <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
@@ -89,26 +89,29 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_PRIZES='pet_prizes_v1';
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_BAG='pet_bag_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
 function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
-// ===== 奖品仓库保存函数（和仓库页面统一）=====
-function getPrizes(){
+// 背包：按用户保存道具数量
+function getBag(){
   try{
-    const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
-    return all[currentUsername()] || [];
-  }catch{ return []; }
+    const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+    return all[currentUsername()] || { fragment:0, rareFragment:0, renameCard:0 };
+  }catch{ return { fragment:0, rareFragment:0, renameCard:0 }; }
 }
-function addPrize(prizeName){
-  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
-  const user = currentUsername();
-  if(!all[user]) all[user]=[];
-  all[user].unshift({ name: prizeName, time: new Date().toLocaleString() });
-  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
+function saveBag(bag){
+  const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+  all[currentUsername()] = bag;
+  localStorage.setItem(LS_BAG, JSON.stringify(all));
+}
+function addItem(type, num=1){
+  const bag = getBag();
+  bag[type] += num;
+  saveBag(bag);
 }
 
 const PETS = {
@@ -135,10 +138,10 @@ const prizeList = [
   { name: "🍀谢谢参与", color: "#fff1ee", weight: 8, type: "none" },
   { name: "💰金币200", color: "#fff6cc", weight: 24, type: "coin", val: 200 },
   { name: "❤️心情回满", color: "#e8deff", weight: 20, type: "moodFull" },
-  { name: "✨碎片", color: "#dcfce7", weight: 18, type: "fragment", val: 1 },
-  { name: "📘改名卡", color: "#ffe8f0", weight: 12, type: "rename", val: 1 },
+  { name: "✨碎片", color: "#dcfce7", weight: 18, type: "fragment" },
+  { name: "📘改名卡", color: "#ffe8f0", weight: 12, type: "renameCard" },
   { name: "💰金币500", color: "#e0edff", weight: 10, type: "coin", val: 500 },
-  { name: "⭐稀有碎片", color: "#fff2cc", weight: 5, type: "rareFragment", val: 1 },
+  { name: "⭐稀有碎片", color: "#fff2cc", weight: 5, type: "rareFragment" },
   { name: "🎁惊喜礼包", color: "#f3e8ff", weight: 7, type: "gift" },
 ];
 const sectorAngle = (Math.PI * 2) / prizeList.length;
@@ -235,12 +238,13 @@ function spinToPrize(prize, onEnd) {
 function applyReward(pet, prize) {
   if (prize.type === "coin") pet.coins += prize.val;
   if (prize.type === "moodFull") pet.mood = 100;
-  if (prize.type === "fragment") pet.fragment += prize.val;
-  if (prize.type === "rareFragment") pet.rareFragment += prize.val;
-  if (prize.type === "rename") pet.renameCard += prize.val;
   if (prize.type === "gift") {
     pet.coins += 300;
     pet.mood = 100;
+  }
+  // 道具加到背包
+  if (prize.type === "fragment" || prize.type === "rareFragment" || prize.type === "renameCard") {
+    addItem(prize.type, 1);
   }
 }
 
@@ -271,7 +275,6 @@ function drawOne() {
   commit(u);
   spinToPrize(prize, () => {
     applyReward(u.pet, prize);
-    addPrize(prize.name); // 存入仓库
     commit(u);
     showResult(`恭喜获得：${prize.name}`);
     refreshUI();
@@ -286,9 +289,7 @@ function draw11() {
   commit(u);
   const list = [];
   for (let i = 0; i < 11; i++) {
-    const p = getPrize();
-    list.push(p);
-    addPrize(p.name); // 十连每一个都存入仓库
+    list.push(getPrize());
   }
   let sumCoin = 0, fullMood = false, frag = 0, rareFrag = 0, rename = 0, gift = false;
   list.forEach(p => {
@@ -297,7 +298,7 @@ function draw11() {
     if (p.type === "moodFull") fullMood = true;
     if (p.type === "fragment") frag += 1;
     if (p.type === "rareFragment") rareFrag += 1;
-    if (p.type === "rename") rename += 1;
+    if (p.type === "renameCard") rename += 1;
     if (p.type === "gift") gift = true;
   });
   commit(u);
