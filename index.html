@@ -142,12 +142,64 @@
 
 <script>
 /* ==================== 数据层（本地存储，四个页面共用） ==================== */
-const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
+// 先把这两个函数放到 index.html 的 script 里（和背包共用读取存储）
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_BAG='pet_bag_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
 function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
+function getBag(){
+  try{
+    const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+    return all[currentUsername()] || { fragment:0, rareFragment:0, renameCard:0 };
+  }catch{ return { fragment:0, rareFragment:0, renameCard:0 }; }
+}
+function saveBag(bag){
+  const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+  all[currentUsername()] = bag;
+  localStorage.setItem(LS_BAG, JSON.stringify(all));
+}
+
+function toast(msg){
+  // 这里复用你页面现有的 toast，没有就自己写一个提示
+  const t = document.getElementById('toast');
+  if(t){
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'),2200);
+  }else{
+    alert(msg);
+  }
+}
+
+// 【新版改名函数，给主页改名字按钮绑定】
+function renamePet(){
+  const u = me();
+  if(!u) return;
+  const bag = getBag();
+  if(bag.renameCard <= 0){
+    toast("❌ 你没有改名卡！去幸运转盘抽奖获取吧");
+    return;
+  }
+  const newName = prompt("请输入宠物新名字：", u.pet.name || "");
+  if(newName === null) return; // 取消，不扣卡
+  const trimName = newName.trim();
+  if(!trimName){
+    toast("名字不能为空！");
+    return;
+  }
+  // 消耗改名卡 + 保存名字
+  bag.renameCard -= 1;
+  saveBag(bag);
+  u.pet.name = trimName;
+  commit(u);
+  toast(`✅ 改名成功！宠物现在叫：${trimName}`);
+  // 这里加上刷新页面宠物信息的代码，刷新显示
+  refreshPetUI();
+}
+
 
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
