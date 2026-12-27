@@ -63,11 +63,14 @@
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
-      <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
+      <div class="side-user">
+        <div class="ava" id="sideAva">🐣</div>
+        <div class="muted" id="sideName"></div>
+      </div>
     </aside>
     <main class="main">
       <div class="quiz-top">
-        <div class="title">🔢 数学口算</div>
+        <div class="title">🔢 数学练习</div>
         <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
       </div>
       <div class="card" id="quizCard"></div>
@@ -77,13 +80,13 @@
 <div id="toast" class="toast"></div>
 
 <script>
-/* ==================== 数据层（与其他页面共用） ==================== */
 const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
+function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
   zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
@@ -95,62 +98,82 @@ function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
 function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
 let toastTimer;
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
 function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
 
-/* 登录态检查 */
 if(!currentUsername()||!me()){ location.href='index.html'; }
 
-/* ==================== 数学出题（一年级：20 以内加减 + 简单应用题，无乘除） ====================
-   想改数字范围：改下面 rand(...) 的上下限即可 */
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 
-/* 由答案生成 4 个选项（干扰项在答案附近，保证非负、不重复） */
 function makeOptions(ans){
   const opts=new Set([ans]);
   let tries=0;
-  while(opts.size<4 && tries<30){
-    const d=ans+rand(-2,2);
+  while(opts.size<4 && tries<40){
+    const d=ans+rand(-10,10);
     if(d>=0 && d!==ans) opts.add(d);
     tries++;
   }
-  let k=ans+3;
+  let k=ans+5;
   while(opts.size<4){ opts.add(k); k++; }
   return shuffle([...opts].map(String));
 }
 
 function makeMath(){
   const type=rand(0,3);
-  let ans,txt;
-  if(type===0){            // 纯加法，20 以内
-    const a=rand(1,10), b=rand(1,20-a);
+  let ans, txt;
+  if(type===0){
+    const a=rand(1,99), b=rand(1,100-a);
     ans=a+b; txt=`${a} ＋ ${b} = ?`;
-  }else if(type===1){      // 纯减法，20 以内，结果不为负
-    const a=rand(2,20), b=rand(1,a-1);
+  }else if(type===1){
+    const a=rand(2,99), b=rand(1,a-1);
     ans=a-b; txt=`${a} － ${b} = ?`;
-  }else if(type===2){      // 加法应用题
-    const a=rand(1,8), b=rand(1,8); ans=a+b;
-    const scenes=[
-      `小明有 ${a} 个苹果，妈妈又给了 ${b} 个，一共有几个？`,
-      `左边有 ${a} 朵花，右边有 ${b} 朵花，一共有几朵？`,
-      `停车场原来有 ${a} 辆车，又开来 ${b} 辆，一共有几辆？`
-    ];
-    txt=scenes[rand(0,scenes.length-1)];
-  }else{                   // 减法应用题
-    const a=rand(5,20), b=rand(1,a-1); ans=a-b;
-    const scenes=[
-      `一共有 ${a} 个苹果，吃掉 ${b} 个，还剩几个？`,
-      `有 ${a} 支铅笔，用掉 ${b} 支，还剩几支？`,
-      `树上有 ${a} 只鸟，飞走 ${b} 只，还剩几只？`
-    ];
-    txt=scenes[rand(0,scenes.length-1)];
+  }else if(type===2){
+    if(rand(0,1)===0){
+      const a=rand(1,90), b=rand(1,100-a);
+      ans=a+b;
+      const scenes = [
+        `小明有 ${a} 颗糖，妈妈又给他 ${b} 颗，一共有多少颗？`,
+        `草地上有 ${a} 只小羊，又来了 ${b} 只，一共有几只？`,
+        `左边有 ${a} 本书，右边有 ${b} 本书，一共多少本？`,
+        `树上有 ${a} 只小鸟，飞来 ${b} 只，现在一共有几只？`
+      ];
+      txt = scenes[rand(0, scenes.length-1)];
+    }else{
+      const a=rand(5,99), b=rand(1,a-1);
+      ans=a-b;
+      const scenes = [
+        `一共有 ${a} 个桃子，吃掉 ${b} 个，还剩几个？`,
+        `停车场有 ${a} 辆车，开走 ${b} 辆，还剩几辆？`,
+        `一共有 ${a} 支铅笔，送给同学 ${b} 支，还剩几支？`,
+        `花丛里有 ${a} 只蝴蝶，飞走 ${b} 只，还剩几只？`
+      ];
+      txt = scenes[rand(0, scenes.length-1)];
+    }
+  }else{
+    const h = rand(1,12);
+    const isHalf = rand(0,1);
+    if(isHalf){
+      ans = `${h}时30分`;
+      txt = `时针在${h}和${h+1}中间，分针指向6，是几时几分？`;
+    }else{
+      ans = `${h}时`;
+      txt = `分针指向12，时针指向${h}，是几时？`;
+    }
+    return { q:txt, ans:String(ans), options:shuffle([
+      `${h}时`, `${h}时30分`, `${h+1}时`, `${h===12?11:h-1}时`
+    ])};
   }
   return { q:txt, ans:String(ans), options:makeOptions(ans) };
 }
 
-/* ==================== 答题流程 ==================== */
 let quiz={ question:null, locked:false, streak:0 };
 
 function refreshHeader(){
@@ -192,7 +215,8 @@ function answer(btn,val){
     if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
-    u.pet.total++; u.pet.mood=Math.max(0,u.pet.mood-4);
+    u.pet.total++;
+    u.pet.mood=Math.max(0,u.pet.mood-4);
     btn.classList.add('wrong');
     fb.className='quiz-feedback bad';
     fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
