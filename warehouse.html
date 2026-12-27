@@ -3,23 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>萌宠学堂 · 奖品仓库</title>
+<title>萌宠学堂 · 道具背包</title>
 <style>
   :root{
     --bg:#f4f7ff; --card:#ffffff; --primary:#6c8cff; --primary-dark:#4f6fe0;
-    --accent:#ffb84d; --green:#5fc98a; --text:#2b3350; --muted:#8a92b2;
+    --accent:#ffb84d; --green:#5fc98a; --pink:#ff8fb1; --text:#2b3350; --muted:#8a92b2;
     --line:#e6ebf7; --shadow:0 10px 30px rgba(108,140,255,.15); --radius:20px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
   button{font-family:inherit;cursor:pointer;border:none}
   .wrap{max-width:1100px;margin:0 auto;padding:24px}
-  .btn{background:var(--primary);color:#fff;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:600;transition:.2s;box-shadow:0 6px 16px rgba(108,140,255,.35);text-decoration:none;display:inline-block}
-  .btn.ghost{background:#eef2ff;color:var(--primary-dark);box-shadow:none}
-  .btn.sm{padding:8px 14px;font-size:13px;border-radius:10px}
-  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
-  .muted{color:var(--muted);font-size:13px}
-  .title{font-size:24px;font-weight:800}
   .layout{display:flex;gap:22px;min-height:100vh}
   .sidebar{width:230px;flex-shrink:0;background:#fff;border-radius:24px;padding:22px 16px;box-shadow:var(--shadow);align-self:flex-start;position:sticky;top:24px}
   .sidebar .logo{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:24px;padding:0 8px}
@@ -30,19 +24,20 @@
   .nav-item.danger:hover{background:#fff0f3;color:#ff5b7a}
   .side-user{margin-top:18px;padding:14px 10px;background:#f6f8ff;border-radius:14px;text-align:center}
   .side-user .ava{font-size:30px}
-  .side-user .ava img{width:30px;height:30px;display:block;margin:0 auto}
-  .pet-img{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto}
-  .pet-img.s1{filter:drop-shadow(0 0 4px rgba(255,217,59,.85))}
-  .pet-img.s2{filter:drop-shadow(0 0 6px rgba(255,217,59,.95)) drop-shadow(0 0 12px rgba(255,217,59,.5))}
   .main{flex:1;min-width:0}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
-  .prize-item{padding:16px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
-  .prize-name{font-weight:700;font-size:17px}
-  .prize-time{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+  .btn{background:var(--primary);color:#fff;border-radius:12px;padding:8px 16px;font-size:14px;font-weight:600;transition:.2s}
+  .btn:disabled{opacity:0.45;cursor:not-allowed}
+  .item-row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+  .item-row:last-child{border-bottom:none}
+  .item-name{font-weight:700;font-size:17px}
   .empty{text-align:center;padding:40px;color:var(--muted)}
   .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--text);color:#fff;padding:13px 22px;border-radius:14px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s;pointer-events:none}
   .toast.show{opacity:1;bottom:56px}
-  @media (max-width:860px){.layout{flex-direction:column}.sidebar{position:static;width:100%}}
+  @media (max-width:860px){
+    .layout{flex-direction:column}
+    .sidebar{position:static;width:100%}
+  }
 </style>
 </head>
 <body>
@@ -50,35 +45,45 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="logo">🐾 萌宠学堂</div>
-      <a class="nav-item" href="index.html"><span class="ic">🏠</span>主页</a>
+      <a class="nav-item" href="index.html"><span class="ic">🏠</span>我的宠物</a>
       <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
-      <a class="nav-item active" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
+      <a class="nav-item" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
+      <a class="nav-item active" href="warehouse.html"><span class="ic">🎁</span>道具背包</a>
+      <button class="nav-item" onclick="goProfile()"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
-      <div class="side-user">
-        <div class="ava" id="sideAva">🐣</div>
-        <div class="muted" id="sideName"></div>
-      </div>
+      <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
     </aside>
     <main class="main">
-      <div class="top">
-        <div class="title">🎁 我的奖品仓库</div>
-        <button class="btn ghost sm" onclick="clearAllPrize()">清空全部奖品</button>
+      <div class="card">
+        <h2 style="margin-bottom:20px">🎁 道具背包</h2>
+        <div id="bagBox"></div>
       </div>
-      <div class="card" id="prizeBox"></div>
     </main>
   </div>
 </div>
 <div id="toast" class="toast"></div>
 
 <script>
-const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_PRIZES='pet_prizes_v1';
+const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1', LS_BAG='pet_bag_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
+function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
-function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
-function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
+function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
+function getBag(){
+  try{
+    const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+    return all[currentUsername()] || { fragment:0, rareFragment:0, renameCard:0 };
+  }catch{ return { fragment:0, rareFragment:0, renameCard:0 }; }
+}
+function saveBag(bag){
+  const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
+  all[currentUsername()] = bag;
+  localStorage.setItem(LS_BAG, JSON.stringify(all));
+}
 
 let toastTimer;
 function toast(msg){
@@ -88,48 +93,39 @@ function toast(msg){
   toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
 }
 
-// 读取奖品
-function getPrizes(){
-  try{
-    const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
-    return all[currentUsername()] || [];
-  }catch{ return []; }
-}
-// 保存奖品（转盘抽奖的时候调用这个）
-function addPrize(name){
-  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
-  const user = currentUsername();
-  if(!all[user]) all[user]=[];
-  all[user].unshift({ name, time: new Date().toLocaleString() });
-  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
-  renderPrize();
-}
-// 清空当前用户奖品
-function clearAllPrize(){
-  if(!confirm("确定清空所有奖品吗？")) return;
-  const all = JSON.parse(localStorage.getItem(LS_PRIZES)||'{}');
-  delete all[currentUsername()];
-  localStorage.setItem(LS_PRIZES, JSON.stringify(all));
-  toast("已清空");
-  renderPrize();
+// 使用道具
+function useItem(type){
+  const bag = getBag();
+  if(bag[type] <= 0){ toast("没有这个道具了"); return; }
+  bag[type] -= 1;
+  saveBag(bag);
+  // 这里你可以写道具效果
+  if(type === "fragment") toast("✅ 使用碎片！");
+  if(type === "rareFragment") toast("✅ 使用稀有碎片！");
+  if(type === "renameCard") toast("✅ 使用改名卡！");
+  renderBag();
 }
 
-function renderPrize(){
-  const box = document.getElementById('prizeBox');
-  const list = getPrizes();
-  if(list.length === 0){
-    box.innerHTML = `<div class="empty">还没有奖品，快去大转盘抽奖吧✨</div>`;
-    return;
-  }
-  box.innerHTML = list.map(p=>`
-    <div class="prize-item">
-      <div class="prize-name">${escapeHtml(p.name)}</div>
-      <div class="prize-time">${escapeHtml(p.time)}</div>
+function renderBag(){
+  const box = document.getElementById("bagBox");
+  const bag = getBag();
+  const list = [
+    {key:"fragment",name:"✨碎片"},
+    {key:"rareFragment",name:"⭐稀有碎片"},
+    {key:"renameCard",name:"📘改名卡"}
+  ];
+  let html = "";
+  list.forEach(it=>{
+    html += `
+    <div class="item-row">
+      <div class="item-name">${it.name} × ${bag[it.key]}</div>
+      <button class="btn" onclick="useItem('${it.key}')" ${bag[it.key]<=0?"disabled":""}>使用</button>
     </div>
-  `).join('');
+    `
+  })
+  box.innerHTML = html;
 }
 
-// 头像名字（和你之前一套）
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
   zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
@@ -137,18 +133,24 @@ const PETS = {
   ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
 };
 function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
-function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
-
-function refreshHeader(){
-  const u=me(); if(!u) return;
-  document.getElementById('sideName').textContent=currentUsername();
-  document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
+function petEmoji(pet){
+  const p=petInfo(pet);
+  return `<img style="width:32px;height:32px;object-fit:contain" src="${p.img}">`;
+}
+function refreshSide(){
+  const u = me();
+  if(!u){ location.href="index.html"; return; }
+  document.getElementById("sideName").textContent = currentUsername();
+  document.getElementById("sideAva").innerHTML = petEmoji(u.pet);
 }
 
-if(!currentUsername()||!me()){ location.href='index.html'; }
-refreshHeader();
-renderPrize();
+refreshSide();
+renderBag();
+function goProfile() { location.href = "index.html#profile"; }
+function logout() {
+  localStorage.removeItem(LS_SESSION);
+  location.href = "index.html";
+}
 </script>
 </body>
 </html>
