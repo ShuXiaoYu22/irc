@@ -37,9 +37,9 @@
   .main{flex:1;min-width:0}
   .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
-  .quiz-q{font-size:26px;font-weight:800;text-align:center;margin:26px 0}
+  .quiz-q{font-size:24px;font-weight:800;text-align:center;margin:26px 0;line-height:1.6}
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
-  .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:19px;font-weight:700;transition:.15s}
+  .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:18px;font-weight:700;transition:.15s}
   .opt:hover{border-color:var(--primary);background:#eef2ff}
   .opt.correct{background:#e3f7ec;border-color:var(--green);color:#2f9e63}
   .opt.wrong{background:#ffe9ee;border-color:#ff5b7a;color:#e04466}
@@ -63,11 +63,14 @@
       <a class="nav-item active" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
-      <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
+      <div class="side-user">
+        <div class="ava" id="sideAva">🐣</div>
+        <div class="muted" id="sideName"></div>
+      </div>
     </aside>
     <main class="main">
       <div class="quiz-top">
-        <div class="title">📖 语文识字</div>
+        <div class="title">📖 语文练习</div>
         <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
       </div>
       <div class="card" id="quizCard"></div>
@@ -77,13 +80,13 @@
 <div id="toast" class="toast"></div>
 
 <script>
-/* ==================== 数据层（与其他页面共用） ==================== */
 const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
+function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+
 const PETS = {
   tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
   zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
@@ -95,159 +98,186 @@ function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
 function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
 let toastTimer;
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
 function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.html'; }
+
 if(!currentUsername()||!me()){ location.href='index.html'; }
-/* ==================== 【语文题库】小学一二年级 ====================
-   加题：照下面格式再加一行；q=题目，ans=正确答案，options=选项 */
-const CN_BANK = [
-  { q:'“一”的读音是？', ans:'yī', options:['yī','èr','sān','sì'] },
-{ q:'“二”的读音是？', ans:'èr', options:['yī','èr','wǔ','liù'] },
-{ q:'“三”的读音是？', ans:'sān', options:['sān','shān','sēn','shēn'] },
-{ q:'“十”的读音是？', ans:'shí', options:['sí','shí','sì','shì'] },
-{ q:'“人”的读音是？', ans:'rén', options:['rén','rén','rèn','rěn'] },
-{ q:'“口”的读音是？', ans:'kǒu', options:['kǒu','kòu','gǒu','kōu'] },
-{ q:'“手”的读音是？', ans:'shǒu', options:['sǒu','shǒu','shòu','shōu'] },
-{ q:'“日”的读音是？', ans:'rì', options:['rì','rī','rǐ','rī'] },
-{ q:'“目”的读音是？', ans:'mù', options:['mù','mǔ','mū','mú'] },
-{ q:'“耳”的读音是？', ans:'ěr', options:['ěr','èr','ěr','rě'] },
-{ q:'“田”的读音是？', ans:'tián', options:['tián','tiān','dián','tiǎn'] },
-{ q:'“山”的读音是？', ans:'shān', options:['sān','shān','shàn','shǎn'] },
-{ q:'“水”的读音是？', ans:'shuǐ', options:['suǐ','shuǐ','shuì','suì'] },
-{ q:'“火”的读音是？', ans:'huǒ', options:['huǒ','huó','hǔo','huò'] },
-{ q:'“云”的读音是？', ans:'yún', options:['yú','yún','yùn','yūn'] },
-{ q:'“雨”的读音是？', ans:'yǔ', options:['yú','yǔ','yù','yū'] },
-{ q:'“花”的读音是？', ans:'huā', options:['huā','huá','huà','huǎ'] },
-{ q:'“鸟”的读音是？', ans:'niǎo', options:['niǎo','liǎo','niáo','niào'] },
-{ q:'“虫”的读音是？', ans:'chóng', options:['cóng','chóng','chòng','cōng'] },
-{ q:'“虫”是什么？', ans:'小虫子', options:['大树','小虫子','云朵','石头'] },
-{ q:'“上”的反义词？', ans:'下', options:['左','下','前','里'] },
-{ q:'“大”的反义词？', ans:'小', options:['多','小','高','远'] },
-{ q:'“多”的反义词？', ans:'少', options:['大','少','长','白'] },
-{ q:'“白”的反义词？', ans:'黑', options:['红','黑','亮','圆'] },
-{ q:'“来”的反义词？', ans:'去', options:['走','去','回','开'] },
-{ q:'“开”的反义词？', ans:'关', options:['合','关','闭','落'] },
-{ q:'“东”的反义词？', ans:'西', options:['南','西','北','左'] },
-{ q:'“左”的反义词？', ans:'右', options:['前','右','后','上'] },
-{ q:'“前”的反义词？', ans:'后', options:['下','后','里','外'] },
-{ q:'“里”的反义词？', ans:'外', options:['内','外','上','下'] },
-{ q:'哪个是人体器官？', ans:'耳', options:['山','耳','花','云'] },
-{ q:'哪个是人体器官？', ans:'目', options:['水','目','鸟','田'] },
-{ q:'哪个是人体器官？', ans:'口', options:['火','口','虫','雨'] },
-{ q:'哪个是人体器官？', ans:'手', options:['日','手','山','花'] },
-{ q:'“日”意思是？', ans:'太阳', options:['月亮','太阳','星星','云朵'] },
-{ q:'“月”意思是？', ans:'月亮', options:['太阳','月亮','雨水','小花'] },
-{ q:'“禾”指什么？', ans:'禾苗', options:['大树','禾苗','小草','小花'] },
-{ q:'“苗”可以组什么词？', ans:'禾苗', options:['禾苗','火苗','树苗','菜苗'] },
-{ q:'“天”可以组什么词？', ans:'天上', options:['山上','天上','水里','土里'] },
-{ q:'“地”可以组什么词？', ans:'土地', options:['土地','天地','大地','田地'] },
-{ q:'“人”可以组什么词？', ans:'大人', options:['大火','大人','大山','大水'] },
-{ q:'“手”可以组什么词？', ans:'小手', options:['小草','小手','小花','小鸟'] },
-{ q:'“口”可以组什么词？', ans:'开口', options:['开门','开口','开水','开花'] },
-{ q:'“目”可以组什么词？', ans:'目光', options:['目光','木头','太阳','月亮'] },
-{ q:'“耳”可以组什么词？', ans:'耳朵', options:['耳朵','小花','小河','小鸟'] },
-{ q:'“山”可以组什么词？', ans:'大山', options:['大火','大山','大雨','大风'] },
-{ q:'“水”可以组什么词？', ans:'河水', options:['河水','花朵','虫子','云朵'] },
-{ q:'“火”可以组什么词？', ans:'大火', options:['大火','大树','大地','大口'] },
-{ q:'“云”可以组什么词？', ans:'白云', options:['白云','白天','白雪','白花'] },
-{ q:'“雨”可以组什么词？', ans:'下雨', options:['下雨','上山','下水','开门'] },
-{ q:'“花”可以组什么词？', ans:'小花', options:['小花','小山','小鸟','小虫'] },
-{ q:'“鸟”可以组什么词？', ans:'小鸟', options:['小鸟','小河','小草','小花'] },
-{ q:'“虫”可以组什么词？', ans:'小虫', options:['小虫','大山','大水','大火'] },
-{ q:'“田”可以组什么词？', ans:'田地', options:['田地','天上','水里','山上'] },
-{ q:'读 b，是哪个声母？', ans:'b', options:['b','p','m','f'] },
-{ q:'读 p，是哪个声母？', ans:'p', options:['b','p','d','t'] },
-{ q:'读 m，是哪个声母？', ans:'m', options:['m','n','l','g'] },
-{ q:'读 f，是哪个声母？', ans:'f', options:['f','h','k','j'] },
-{ q:'读 d，是哪个声母？', ans:'d', options:['d','b','t','p'] },
-{ q:'读 t，是哪个声母？', ans:'t', options:['t','d','n','l'] },
-{ q:'读 n，是哪个声母？', ans:'n', options:['n','m','l','r'] },
-{ q:'读 l，是哪个声母？', ans:'l', options:['l','n','g','k'] },
-{ q:'读 g，是哪个声母？', ans:'g', options:['g','k','h','j'] },
-{ q:'读 k，是哪个声母？', ans:'k', options:['k','g','h','q'] },
-{ q:'读 h，是哪个声母？', ans:'h', options:['h','g','k','x'] },
-{ q:'读 j，是哪个声母？', ans:'j', options:['j','q','x','z'] },
-{ q:'读 q，是哪个声母？', ans:'q', options:['q','j','x','c'] },
-{ q:'读 x，是哪个声母？', ans:'x', options:['x','j','q','s'] },
-{ q:'读 z，是哪个声母？', ans:'z', options:['z','c','s','zh'] },
-{ q:'读 c，是哪个声母？', ans:'c', options:['c','z','s','ch'] },
-{ q:'读 s，是哪个声母？', ans:'s', options:['s','z','c','sh'] },
-{ q:'读 zh，是哪个声母？', ans:'zh', options:['zh','ch','sh','r'] },
-{ q:'读 ch，是哪个声母？', ans:'ch', options:['ch','zh','sh','r'] },
-{ q:'读 sh，是哪个声母？', ans:'sh', options:['sh','zh','ch','r'] },
-{ q:'读 r，是哪个声母？', ans:'r', options:['r','zh','ch','sh'] },
-{ q:'a 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'o 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'e 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'i 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'u 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'ü 是什么？', ans:'单韵母', options:['单韵母','声母','整体认读音节','复韵母'] },
-{ q:'“ba”是谁和谁拼？', ans:'b+a', options:['b+a','p+a','m+a','f+a'] },
-{ q:'“ma”是谁和谁拼？', ans:'m+a', options:['m+a','b+a','d+a','t+a'] },
-{ q:'“da”是谁和谁拼？', ans:'d+a', options:['d+a','b+a','n+a','l+a'] },
-{ q:'“ga”是谁和谁拼？', ans:'g+a', options:['g+a','k+a','h+a','j+a'] },
-{ q:'“ha”是谁和谁拼？', ans:'h+a', options:['h+a','g+a','k+a','x+a'] },
-{ q:'“xi”是谁和谁拼？', ans:'x+i', options:['x+i','j+i','q+i','z+i'] },
-{ q:'“zu”是谁和谁拼？', ans:'z+u', options:['z+u','c+u','s+u','zh+u'] },
-{ q:'“shu”是谁和谁拼？', ans:'sh+u', options:['sh+u','ch+u','zh+u','r+u'] },
-{ q:'“鹅，鹅，鹅”下一句？', ans:'曲项向天歌', options:['曲项向天歌','白毛浮绿水','红掌拨清波','春去花还在'] },
-{ q:'白毛浮绿水，下一句？', ans:'红掌拨清波', options:['红掌拨清波','曲项向天歌','人来鸟不惊','处处闻啼鸟'] },
-{ q:'“春去花还在”下一句？', ans:'人来鸟不惊', options:['人来鸟不惊','处处闻啼鸟','低头思故乡','曲项向天歌'] },
-{ q:'“远看山有色”是哪首诗？', ans:'画', options:['画','咏鹅','静夜思','春晓'] },
-{ q:'“举头望明月”出自？', ans:'静夜思', options:['静夜思','画','咏鹅','春晓'] },
-{ q:'“春晓”作者是谁？', ans:'孟浩然', options:['孟浩然','李白','骆宾王','杜甫'] },
-{ q:'“咏鹅”作者是谁？', ans:'骆宾王', options:['骆宾王','李白','孟浩然','杜甫'] },
-{ q:'“静夜思”作者是谁？', ans:'李白', options:['李白','骆宾王','孟浩然','杜甫'] },
-{ q:'“一”有几笔？', ans:'1笔', options:['1笔','2笔','3笔','4笔'] },
-{ q:'“二”有几笔？', ans:'2笔', options:['2笔','1笔','3笔','4笔'] },
-{ q:'“十”有几笔？', ans:'2笔', options:['2笔','3笔','4笔','1笔'] },
-{ q:'“人”有几笔？', ans:'2笔', options:['2笔','3笔','4笔','1笔'] },
-{ q:'“口”有几笔？', ans:'3笔', options:['3笔','2笔','4笔','5笔'] },
-{ q:'“日”有几笔？', ans:'4笔', options:['4笔','3笔','5笔','6笔'] },
-{ q:'“目”有几笔？', ans:'5笔', options:['5笔','4笔','6笔','7笔'] },
-{ q:'“山”有几笔？', ans:'3笔', options:['3笔','4笔','5笔','2笔'] },
-{ q:'“田”有几笔？', ans:'5笔', options:['5笔','4笔','6笔','3笔'] },
 
-  { q:'“太阳” 的 “太” 读音是？', ans:'tài', options:['tài','dà','yáng','bù'] },
-  { q:'“苹果” 的 “果” 读音是？', ans:'guǒ', options:['guǒ','kě','huǒ','duǒ'] },
-  { q:'下面哪个是动物？', ans:'猫', options:['桌','猫','书','杯'] },
-  { q:'“月亮” 的 “月” 读音是？', ans:'yuè', options:['rì','yuè','xīng','yún'] },
-  { q:'下面哪个字表示“红色”？', ans:'红', options:['蓝','绿','红','黑'] },
-  { q:'“花朵” 的 “花” 读音是？', ans:'huā', options:['huā','cǎo','shù','guǒ'] },
-  { q:'下面哪个是数字？', ans:'三', options:['天','三','云','雨'] },
-  { q:'“日”是什么意思？', ans:'太阳', options:['月亮','太阳','大山'] },
-  { q:'下面哪个是“水”字？', ans:'水', options:['火','水','土'] },
-  { q:'“禾”一般指什么？', ans:'禾苗', options:['小鸟','禾苗','石头'] },
-  { q:'“耳”用来做什么？', ans:'听声音', options:['看东西','听声音','闻味道'] },
-  { q:'“目”指的是？', ans:'眼睛', options:['嘴巴','眼睛','耳朵'] },
-  { q:'“口”用来做什么？', ans:'说话吃饭', options:['跑步','说话吃饭','写字'] },
-  { q:'“山”的拼音是？', ans:'shān', options:['sān','shān','shā'] },
-  { q:'“云”的拼音是？', ans:'yún', options:['yú','yún','yuán'] },
-  { q:'大的反义词是？', ans:'小', options:['多','小','高'] },
-  { q:'上的反义词是？', ans:'下', options:['左','下','前'] },
-  { q:'多的反义词是？', ans:'少', options:['大','少','远'] },
-  { q:'白的反义词是？', ans:'黑', options:['红','黑','亮'] },
-  { q:'快的反义词是？', ans:'慢', options:['跑','慢','远'] },
-  { q:'鹅，鹅，鹅，曲项向____歌', ans:'天', options:['水','天','云'] },
-  { q:'举头望明月，低头思____', ans:'故乡', options:['家乡','故乡','朋友'] },
-  { q:'“春去花还在”下一句是？', ans:'人来鸟不惊', options:['人来鸟不惊','处处闻啼鸟','低头思故乡'] },
-  { q:'“日”可以组什么词？', ans:'日子', options:['日子','山上','禾苗'] },
-  { q:'“月”可以组什么词？', ans:'月亮', options:['小河','月亮','木头'] },
-  { q:'“风”可以组什么词？', ans:'大风', options:['下雨','大风','开门'] },
-  { q:'下面哪个字是表示“火”？', ans:'火', options:['水','火','山'] },
-];
-
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
-let cnPool=[];
-function makeChinese(){
-  if(cnPool.length===0) cnPool=shuffle(CN_BANK.slice());
-  const item=cnPool.pop();
-  return { q:item.q, ans:item.ans, options:shuffle(item.options) };
+
+function makeChoiceList(answer, pool){
+  const opts = new Set([answer]);
+  while(opts.size < 4 && pool.length > 0){
+    const pick = pool[rand(0, pool.length - 1)];
+    if(pick !== answer) opts.add(pick);
+  }
+  return shuffle([...opts]);
 }
 
-/* ==================== 答题流程 ==================== */
+function makeChinese(){
+  const type = rand(0,8);
+  let qText, ans, optList;
+
+  // 0：拼音选词语
+  if(type === 0){
+    const list = [
+      {p:"bái yún",w:"白云",wrong:"白天、白水、百花"},
+      {p:"xiǎo niǎo",w:"小鸟",wrong:"小牛、小花、小刀"},
+      {p:"shān shuǐ",w:"山水",wrong:"山里、开水、山羊"},
+      {p:"xīng xing",w:"星星",wrong:"新月、小刀、西瓜"},
+      {p:"fēng yǔ",w:"风雨",wrong:"风车、飞鸟、飞机"},
+      {p:"zǎo shang",w:"早上",wrong:"小草、左手、多少"},
+      {p:"hóng huā",w:"红花",wrong:"红火、红日、回家"},
+      {p:"shū bāo",w:"书包",wrong:"书本、小刀、树木"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = `拼音“${item.p}”对应的词语是？`;
+    ans = item.w;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 1：选正确读音
+  else if(type === 1){
+    const list = [
+      {h:"长",r:"cháng",wrong:"zhǎng、cáng、zǎng",tip:"长短"},
+      {h:"着",r:"zhe",wrong:"zháo、zhuó、zhé",tip:"看着"},
+      {h:"数",r:"shǔ",wrong:"shù、sù、shū",tip:"数星星"},
+      {h:"乐",r:"lè",wrong:"yuè、yào、lài",tip:"快乐"},
+      {h:"觉",r:"jiào",wrong:"jué、jiāo、jiè",tip:"睡觉"},
+      {h:"伞",r:"sǎn",wrong:"shǎn、sàn、sān",tip:"雨伞"},
+      {h:"春",r:"chūn",wrong:"cūn、chōng、chūn",tip:"春天"},
+      {h:"村",r:"cūn",wrong:"chūn、cōng、cún",tip:"村子"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = `“${item.h}”在“${item.tip}”里的正确读音是？`;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 2：形近字选字填空
+  else if(type === 2){
+    const list = [
+      {q:"（ ）学",r:"上",wrong:"土、山、十"},
+      {q:"（ ）果",r:"水",wrong:"火、木、目"},
+      {q:"（ ）步",r:"走",wrong:"足、是、足"},
+      {q:"（ ）园",r:"公",wrong:"工、共、红"},
+      {q:"（ ）人",r:"入",wrong:"人、八、十"},
+      {q:"（ ）苗",r:"禾",wrong:"木、本、米"},
+      {q:"（ ）睛",r:"目",wrong:"日、田、由"},
+      {q:"（ ）手",r:"左",wrong:"右、在、有"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 3：量词
+  else if(type === 3){
+    const list = [
+      {q:"一（ ）伞",r:"把",wrong:"个、只、片"},
+      {q:"一（ ）河",r:"条",wrong:"头、朵、本"},
+      {q:"一（ ）树",r:"棵",wrong:"只、个、张"},
+      {q:"一（ ）船",r:"艘",wrong:"条、个、把"},
+      {q:"一（ ）桌子",r:"张",wrong:"把、个、朵"},
+      {q:"一（ ）诗",r:"首",wrong:"本、条、片"},
+      {q:"一（ ）小狗",r:"只",wrong:"头、条、棵"},
+      {q:"一（ ）井",r:"口",wrong:"个、把、张"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 4：课文原句填空
+  else if(type === 4){
+    const list = [
+      {q:"远看山有色，近听（ ）无声",r:"水",wrong:"花、鸟、风"},
+      {q:"江南可采莲，莲叶何（ ）",r:"田田",wrong:"青青、红红、飘飘"},
+      {q:"谷穗弯弯，他鞠着躬说：我是（ ）",r:"秋天",wrong:"春天、夏天、冬天"},
+      {q:"雪人大肚子一挺，他顽皮地说：我就是（ ）",r:"冬天",wrong:"春天、秋天、夏天"},
+      {q:"一二三四五，金木水火（ ）",r:"土",wrong:"山、云、风"},
+      {q:"小时不识月，呼作（ ）盘",r:"白玉",wrong:"白银、月亮、圆圆"},
+      {q:"春去花还在，（ ）来鸟不惊",r:"人",wrong:"风、云、雨"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 5：近反义词
+  else if(type === 5){
+    const list = [
+      {q:"“大”的反义词是？",r:"小",wrong:"多、上、左"},
+      {q:"“来”的反义词是？",r:"去",wrong:"走、回、开"},
+      {q:"“前”的反义词是？",r:"后",wrong:"左、右、下"},
+      {q:"“黑”的反义词是？",r:"白",wrong:"红、黄、青"},
+      {q:"“多”的反义词是？",r:"少",wrong:"大、高、远"},
+      {q:"“开心”的近义词是？",r:"高兴",wrong:"伤心、回家、好看"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 6：生字辨析
+  else if(type === 6){
+    const list = [
+      {q:"下面哪个词语和“家”有关？",r:"回家",wrong:"太阳、河水、小鸟"},
+      {q:"“春”是什么季节？",r:"春天",wrong:"夏天、秋天、冬天"},
+      {q:"下面哪个是动物？",r:"青蛙",wrong:"荷花、大树、小河"},
+      {q:"“飞”最适合形容谁？",r:"小鸟",wrong:"小鱼、小马、小草"},
+      {q:"“看”的意思和哪个字相近？",r:"瞧",wrong:"听、说、跑"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 7：笔画数 新增
+  else if(type === 7){
+    const list = [
+      {q:"“山”一共有几画？",r:"3画",wrong:"2画、4画、5画"},
+      {q:"“日”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
+      {q:"“田”一共有几画？",r:"5画",wrong:"4画、6画、7画"},
+      {q:"“火”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
+      {q:"“手”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
+      {q:"“云”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+  // 8：多音字组词 新增
+  else {
+    const list = [
+      {q:"“乐”读 yuè，可以组哪个词？",r:"音乐",wrong:"快乐、开心、乐园"},
+      {q:"“长”读 zhǎng，可以组哪个词？",r:"长大",wrong:"长短、长绳、长跑"},
+      {q:"“着”读 zháo，可以组哪个词？",r:"着火",wrong:"看着、跟着、沿着"},
+      {q:"“数”读 shù，可以组哪个词？",r:"数字",wrong:"数星星、数一下、数清"},
+      {q:"“觉”读 jué，可以组哪个词？",r:"感觉",wrong:"睡觉、午觉、睡熟"},
+    ];
+    const item = list[rand(0,list.length-1)];
+    qText = item.q;
+    ans = item.r;
+    optList = [ans, ...item.wrong.split("、")];
+  }
+
+  return {
+    q: qText,
+    ans: ans,
+    options: makeChoiceList(ans, optList)
+  };
+}
+
 let quiz={ question:null, locked:false, streak:0 };
+
 function refreshHeader(){
   const u=me(); if(!u) return;
   document.getElementById('sideName').textContent=currentUsername();
@@ -287,7 +317,8 @@ function answer(btn,val){
     if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
-    u.pet.total++; u.pet.mood=Math.max(0,u.pet.mood-4);
+    u.pet.total++;
+    u.pet.mood=Math.max(0,u.pet.mood-4);
     btn.classList.add('wrong');
     fb.className='quiz-feedback bad';
     fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
@@ -295,6 +326,7 @@ function answer(btn,val){
   commit(u); refreshHeader();
   setTimeout(nextQuestion,1100);
 }
+
 refreshHeader();
 nextQuestion();
 </script>
