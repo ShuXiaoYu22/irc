@@ -55,8 +55,6 @@
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
       <a class="nav-item active" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
-      <a class="nav-item" href="warehouse.html"><span class="ic">🎁</span>奖品仓库</a>
-
       <button class="nav-item" onclick="goProfile()"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
       <div class="side-user"><div class="ava" id="sideAva">🐣</div><div class="muted" id="sideName"></div></div>
@@ -65,15 +63,15 @@
       <div class="card">
         <div style="text-align:center;margin-bottom:20px">
           <h2>🎡 幸运大转盘</h2>
-          <div>当前金币：<span id="coinShow">0</span></div>
+          <div>当前经验：<span id="expShow">0</span></div>
         </div>
         <div class="wheel-wrap">
           <canvas id="wheelCanvas" width="360" height="360"></canvas>
           <div class="pointer"><div></div></div>
         </div>
         <div class="btn-group">
-          <button class="btn" id="btnOnce" onclick="drawOne()">单次抽奖｜100 金币</button>
-          <button class="btn accent" id="btnEleven" onclick="draw11()">十连（+1次）｜1000 金币</button>
+          <button class="btn" id="btnOnce" onclick="drawOne()">单次抽奖｜100经验</button>
+          <button class="btn accent" id="btnEleven" onclick="draw11()">十连（+1次）｜1000经验</button>
         </div>
       </div>
     </main>
@@ -90,6 +88,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
+// 和 index 完全一致的存储
 const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
@@ -111,6 +110,7 @@ function petEmoji(pet){
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
 
+// Canvas 转盘
 const canvas = document.getElementById('wheelCanvas');
 const ctx = canvas.getContext('2d');
 const R = 170;
@@ -123,7 +123,7 @@ const prizeList = [
   { name: "❤️心情回满", color: "#e8deff", weight: 20, type: "moodFull" },
   { name: "✨碎片", color: "#dcfce7", weight: 18, type: "fragment", val: 1 },
   { name: "📘改名卡", color: "#ffe8f0", weight: 12, type: "rename", val: 1 },
-  { name: "💰金币500", color: "#e0edff", weight: 10, type: "coin", val: 500 },
+  { name: "🪙金币500", color: "#e0edff", weight: 10, type: "coin", val: 500 },
   { name: "⭐稀有碎片", color: "#fff2cc", weight: 5, type: "rareFragment", val: 1 },
   { name: "🎁惊喜礼包", color: "#f3e8ff", weight: 7, type: "gift" },
 ];
@@ -218,6 +218,7 @@ function spinToPrize(prize, onEnd) {
   requestAnimationFrame(tick);
 }
 
+// 奖励加到宠物数据
 function applyReward(pet, prize) {
   if (prize.type === "coin") pet.coins += prize.val;
   if (prize.type === "moodFull") pet.mood = 100;
@@ -233,11 +234,11 @@ function applyReward(pet, prize) {
 function refreshUI() {
   const u = me();
   if (!u) { location.href = "index.html"; return; }
-  document.getElementById("coinShow").textContent = u.pet.coins ?? 0;
+  document.getElementById("expShow").textContent = u.pet.exp;
   document.getElementById("sideName").textContent = currentUsername();
   document.getElementById("sideAva").innerHTML = petEmoji(u.pet);
-  document.getElementById("btnOnce").disabled = (u.pet.coins ?? 0) < 100 || spinning;
-  document.getElementById("btnEleven").disabled = (u.pet.coins ?? 0) < 1000 || spinning;
+  document.getElementById("btnOnce").disabled = u.pet.exp < 100 || spinning;
+  document.getElementById("btnEleven").disabled = u.pet.exp < 1000 || spinning;
 }
 
 function showResult(text) {
@@ -250,10 +251,9 @@ function closeModal() {
 
 function drawOne() {
   const u = me();
-  const coins = u?.pet.coins ?? 0;
-  if (!u || coins < 100 || spinning) return;
+  if (!u || u.pet.exp < 100 || spinning) return;
   const prize = getPrize();
-  u.pet.coins = coins - 100;
+  u.pet.exp -= 100;
   commit(u);
   spinToPrize(prize, () => {
     applyReward(u.pet, prize);
@@ -265,9 +265,8 @@ function drawOne() {
 
 function draw11() {
   const u = me();
-  const coins = u?.pet.coins ?? 0;
-  if (!u || coins < 1000 || spinning) return;
-  u.pet.coins = coins - 1000;
+  if (!u || u.pet.exp < 1000 || spinning) return;
+  u.pet.exp -= 1000;
   commit(u);
   const list = [];
   for (let i = 0; i < 11; i++) list.push(getPrize());
