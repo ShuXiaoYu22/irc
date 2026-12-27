@@ -63,15 +63,15 @@
       <div class="card">
         <div style="text-align:center;margin-bottom:20px">
           <h2>🎡 幸运大转盘</h2>
-          <div>当前经验：<span id="expShow">0</span></div>
+          <div>当前积分：<span id="pointShow">0</span></div>
         </div>
         <div class="wheel-wrap">
           <canvas id="wheelCanvas" width="360" height="360"></canvas>
           <div class="pointer"><div></div></div>
         </div>
         <div class="btn-group">
-          <button class="btn" id="btnOnce" onclick="drawOne()">单次抽奖｜100经验</button>
-          <button class="btn accent" id="btnEleven" onclick="draw11()">十连（+1次）｜1000经验</button>
+          <button class="btn" id="btnOnce" onclick="drawOne()">单次抽奖｜100 积分</button>
+          <button class="btn accent" id="btnEleven" onclick="draw11()">十连（+1次）｜1000 积分</button>
         </div>
       </div>
     </main>
@@ -234,11 +234,13 @@ function applyReward(pet, prize) {
 function refreshUI() {
   const u = me();
   if (!u) { location.href = "index.html"; return; }
-  document.getElementById("expShow").textContent = u.pet.exp;
+  // 展示积分
+  document.getElementById("pointShow").textContent = u.pet.points ?? 0;
   document.getElementById("sideName").textContent = currentUsername();
   document.getElementById("sideAva").innerHTML = petEmoji(u.pet);
-  document.getElementById("btnOnce").disabled = u.pet.exp < 100 || spinning;
-  document.getElementById("btnEleven").disabled = u.pet.exp < 1000 || spinning;
+  // 积分判断是否可以抽奖
+  document.getElementById("btnOnce").disabled = (u.pet.points ?? 0) < 100 || spinning;
+  document.getElementById("btnEleven").disabled = (u.pet.points ?? 0) < 1000 || spinning;
 }
 
 function showResult(text) {
@@ -251,9 +253,10 @@ function closeModal() {
 
 function drawOne() {
   const u = me();
-  if (!u || u.pet.exp < 100 || spinning) return;
+  const pts = u?.pet.points ?? 0;
+  if (!u || pts < 100 || spinning) return;
   const prize = getPrize();
-  u.pet.exp -= 100;
+  u.pet.points = pts - 100;
   commit(u);
   spinToPrize(prize, () => {
     applyReward(u.pet, prize);
@@ -265,8 +268,9 @@ function drawOne() {
 
 function draw11() {
   const u = me();
-  if (!u || u.pet.exp < 1000 || spinning) return;
-  u.pet.exp -= 1000;
+  const pts = u?.pet.points ?? 0;
+  if (!u || pts < 1000 || spinning) return;
+  u.pet.points = pts - 1000;
   commit(u);
   const list = [];
   for (let i = 0; i < 11; i++) list.push(getPrize());
