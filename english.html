@@ -38,6 +38,7 @@
   .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
   .quiz-q{font-size:24px;font-weight:800;text-align:center;margin:26px 0;line-height:1.6}
+  .speak-btn{background:#eef2ff;color:#4f6fe0;padding:6px 10px;border-radius:8px;font-size:14px;margin-left:8px;cursor:pointer}
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
   .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:18px;font-weight:700;transition:.15s}
   .opt:hover{border-color:var(--primary);background:#eef2ff}
@@ -113,6 +114,12 @@ if(!currentUsername()||!me()){ location.href='index.html'; }
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 
+function speakText(text){
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  speechSynthesis.speak(utter);
+}
+
 function makeChoiceList(answer, pool){
   const opts = new Set([answer]);
   while(opts.size < 4 && pool.length > 0){
@@ -124,7 +131,7 @@ function makeChoiceList(answer, pool){
 
 function makeEnglish(){
   const type = rand(0,7);
-  let qText, ans, optList;
+  let qText, ans, optList, speakWord = "";
 
   // 0：数字单词
   if(type === 0){
@@ -143,6 +150,7 @@ function makeEnglish(){
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = ans;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 1：颜色
@@ -160,114 +168,122 @@ function makeEnglish(){
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = ans;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 2：动物
   else if(type === 2){
     const list = [
-      {q:"cat 的中文意思是？",r:"小猫",wrong:"小狗、小鸟、小鱼"},
-      {q:"dog 的中文意思是？",r:"小狗",wrong:"小猫、鸭子、兔子"},
-      {q:"bird 的中文意思是？",r:"小鸟",wrong:"老虎、猴子、大象"},
-      {q:"duck 的中文意思是？",r:"鸭子",wrong:"猪、猫、鸟"},
-      {q:"rabbit 的中文意思是？",r:"兔子",wrong:"熊、蛇、鸡"},
-      {q:"tiger 的中文意思是？",r:"老虎",wrong:"狮子、熊猫、猴子"},
-      {q:"panda 的中文意思是？",r:"熊猫",wrong:"大象、长颈鹿、松鼠"},
-      {q:"monkey 的中文意思是？",r:"猴子",wrong:"老虎、兔子、鸭子"},
-      {q:"elephant 的中文意思是？",r:"大象",wrong:"河马、牛、羊"},
-      {q:"bear 的中文意思是？",r:"熊",wrong:"狐狸、猫、狗"},
+      {q:"cat 的中文意思是？",r:"小猫",wrong:"小狗、小鸟、小鱼",speak:"cat"},
+      {q:"dog 的中文意思是？",r:"小狗",wrong:"小猫、鸭子、兔子",speak:"dog"},
+      {q:"bird 的中文意思是？",r:"小鸟",wrong:"老虎、猴子、大象",speak:"bird"},
+      {q:"duck 的中文意思是？",r:"鸭子",wrong:"猪、猫、鸟",speak:"duck"},
+      {q:"rabbit 的中文意思是？",r:"兔子",wrong:"熊、蛇、鸡",speak:"rabbit"},
+      {q:"tiger 的中文意思是？",r:"老虎",wrong:"狮子、熊猫、猴子",speak:"tiger"},
+      {q:"panda 的中文意思是？",r:"熊猫",wrong:"大象、长颈鹿、松鼠",speak:"panda"},
+      {q:"monkey 的中文意思是？",r:"猴子",wrong:"老虎、兔子、鸭子",speak:"monkey"},
+      {q:"elephant 的中文意思是？",r:"大象",wrong:"河马、牛、羊",speak:"elephant"},
+      {q:"bear 的中文意思是？",r:"熊",wrong:"狐狸、猫、狗",speak:"bear"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 3：文具
   else if(type === 3){
     const list = [
-      {q:"pencil 的中文意思是？",r:"铅笔",wrong:"钢笔、尺子、橡皮"},
-      {q:"pen 的中文意思是？",r:"钢笔",wrong:"书包、书本、蜡笔"},
-      {q:"ruler 的中文意思是？",r:"尺子",wrong:"铅笔、橡皮、文具盒"},
-      {q:"eraser 的中文意思是？",r:"橡皮",wrong:"书包、本子、笔袋"},
-      {q:"bag 的中文意思是？",r:"书包",wrong:"桌子、椅子、书"},
-      {q:"book 的中文意思是？",r:"书",wrong:"铅笔、尺子、橡皮"},
-      {q:"crayon 的中文意思是？",r:"蜡笔",wrong:"钢笔、本子、尺子"},
-      {q:"pencil-box 的中文意思是？",r:"文具盒",wrong:"书包、书本、铅笔"},
+      {q:"pencil 的中文意思是？",r:"铅笔",wrong:"钢笔、尺子、橡皮",speak:"pencil"},
+      {q:"pen 的中文意思是？",r:"钢笔",wrong:"书包、书本、蜡笔",speak:"pen"},
+      {q:"ruler 的中文意思是？",r:"尺子",wrong:"铅笔、橡皮、文具盒",speak:"ruler"},
+      {q:"eraser 的中文意思是？",r:"橡皮",wrong:"书包、本子、笔袋",speak:"eraser"},
+      {q:"bag 的中文意思是？",r:"书包",wrong:"桌子、椅子、书",speak:"bag"},
+      {q:"book 的中文意思是？",r:"书",wrong:"铅笔、尺子、橡皮",speak:"book"},
+      {q:"crayon 的中文意思是？",r:"蜡笔",wrong:"钢笔、本子、尺子",speak:"crayon"},
+      {q:"pencil-box 的中文意思是？",r:"文具盒",wrong:"书包、书本、铅笔",speak:"pencil box"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 4：身体部位
   else if(type === 4){
     const list = [
-      {q:"eye 的中文意思是？",r:"眼睛",wrong:"耳朵、鼻子、嘴巴"},
-      {q:"ear 的中文意思是？",r:"耳朵",wrong:"头、手、脚"},
-      {q:"nose 的中文意思是？",r:"鼻子",wrong:"嘴巴、眼睛、脸"},
-      {q:"mouth 的中文意思是？",r:"嘴巴",wrong:"手臂、腿、头"},
-      {q:"hand 的中文意思是？",r:"手",wrong:"脚、胳膊、脸"},
-      {q:"foot 的中文意思是？",r:"脚",wrong:"手、头、眼睛"},
-      {q:"head 的中文意思是？",r:"头",wrong:"身体、耳朵、鼻子"},
-      {q:"face 的中文意思是？",r:"脸",wrong:"嘴巴、脖子、肩膀"},
+      {q:"eye 的中文意思是？",r:"眼睛",wrong:"耳朵、鼻子、嘴巴",speak:"eye"},
+      {q:"ear 的中文意思是？",r:"耳朵",wrong:"头、手、脚",speak:"ear"},
+      {q:"nose 的中文意思是？",r:"鼻子",wrong:"嘴巴、眼睛、脸",speak:"nose"},
+      {q:"mouth 的中文意思是？",r:"嘴巴",wrong:"手臂、腿、头",speak:"mouth"},
+      {q:"hand 的中文意思是？",r:"手",wrong:"脚、胳膊、脸",speak:"hand"},
+      {q:"foot 的中文意思是？",r:"脚",wrong:"手、头、眼睛",speak:"foot"},
+      {q:"head 的中文意思是？",r:"头",wrong:"身体、耳朵、鼻子",speak:"head"},
+      {q:"face 的中文意思是？",r:"脸",wrong:"嘴巴、脖子、肩膀",speak:"face"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 5：大小写字母
   else if(type === 5){
     const list = [
-      {q:"大写 B 对应的小写是？",r:"b",wrong:"d、p、q"},
-      {q:"大写 D 对应的小写是？",r:"d",wrong:"b、p、g"},
-      {q:"大写 P 对应的小写是？",r:"p",wrong:"q、b、d"},
-      {q:"大写 Q 对应的小写是？",r:"q",wrong:"p、g、d"},
-      {q:"小写 f 对应的大写是？",r:"F",wrong:"E、T、L"},
-      {q:"小写 g 对应的大写是？",r:"G",wrong:"C、J、K"},
-      {q:"小写 m 对应的大写是？",r:"M",wrong:"N、W、V"},
-      {q:"小写 n 对应的大写是？",r:"N",wrong:"M、H、R"},
+      {q:"大写 B 对应的小写是？",r:"b",wrong:"d、p、q",speak:"B b"},
+      {q:"大写 D 对应的小写是？",r:"d",wrong:"b、p、g",speak:"D d"},
+      {q:"大写 P 对应的小写是？",r:"p",wrong:"q、b、d",speak:"P p"},
+      {q:"大写 Q 对应的小写是？",r:"q",wrong:"p、g、d",speak:"Q q"},
+      {q:"小写 f 对应的大写是？",r:"F",wrong:"E、T、L",speak:"F f"},
+      {q:"小写 g 对应的大写是？",r:"G",wrong:"C、J、K",speak:"G g"},
+      {q:"小写 m 对应的大写是？",r:"M",wrong:"N、W、V",speak:"M m"},
+      {q:"小写 n 对应的大写是？",r:"N",wrong:"M、H、R",speak:"N n"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
-  // 6：日常物品
+  // 6：教室物品
   else if(type === 6){
     const list = [
-      {q:"desk 的中文意思是？",r:"桌子",wrong:"椅子、床、门"},
-      {q:"chair 的中文意思是？",r:"椅子",wrong:"桌子、窗户、黑板"},
-      {q:"door 的中文意思是？",r:"门",wrong:"窗、墙、地板"},
-      {q:"window 的中文意思是？",r:"窗户",wrong:"门、黑板、桌子"},
-      {q:"blackboard 的中文意思是？",r:"黑板",wrong:"墙、书本、椅子"},
-      {q:"school 的中文意思是？",r:"学校",wrong:"家、公园、动物园"},
-      {q:"home 的中文意思是？",r:"家",wrong:"学校、超市、公园"},
+      {q:"desk 的中文意思是？",r:"桌子",wrong:"椅子、床、门",speak:"desk"},
+      {q:"chair 的中文意思是？",r:"椅子",wrong:"桌子、窗户、黑板",speak:"chair"},
+      {q:"door 的中文意思是？",r:"门",wrong:"窗、墙、地板",speak:"door"},
+      {q:"window 的中文意思是？",r:"窗户",wrong:"门、黑板、桌子",speak:"window"},
+      {q:"blackboard 的中文意思是？",r:"黑板",wrong:"墙、书本、椅子",speak:"blackboard"},
+      {q:"school 的中文意思是？",r:"学校",wrong:"家、公园、动物园",speak:"school"},
+      {q:"home 的中文意思是？",r:"家",wrong:"学校、超市、公园",speak:"home"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
   // 7：问候短句
   else {
     const list = [
-      {q:"Hello 的意思是？",r:"你好",wrong:"再见、谢谢、对不起"},
-      {q:"Goodbye 的意思是？",r:"再见",wrong:"早上好、晚安、谢谢"},
-      {q:"Thank you 的意思是？",r:"谢谢你",wrong:"对不起、你好、再见"},
-      {q:"Sorry 的意思是？",r:"对不起",wrong:"很好、早上好、再见"},
-      {q:"Good morning 的意思是？",r:"早上好",wrong:"晚上好、晚安、下午好"},
-      {q:"Good afternoon 的意思是？",r:"下午好",wrong:"早上好、晚安、再见"},
-      {q:"Good evening 的意思是？",r:"晚上好",wrong:"早上好、晚安、谢谢"},
+      {q:"Hello 的意思是？",r:"你好",wrong:"再见、谢谢、对不起",speak:"Hello"},
+      {q:"Goodbye 的意思是？",r:"再见",wrong:"早上好、晚安、谢谢",speak:"Goodbye"},
+      {q:"Thank you 的意思是？",r:"谢谢你",wrong:"对不起、你好、再见",speak:"Thank you"},
+      {q:"Sorry 的意思是？",r:"对不起",wrong:"很好、早上好、再见",speak:"Sorry"},
+      {q:"Good morning 的意思是？",r:"早上好",wrong:"晚上好、晚安、下午好",speak:"Good morning"},
+      {q:"Good afternoon 的意思是？",r:"下午好",wrong:"早上好、晚安、再见",speak:"Good afternoon"},
+      {q:"Good evening 的意思是？",r:"晚上好",wrong:"早上好、晚安、谢谢",speak:"Good evening"},
     ];
     const item = list[rand(0,list.length-1)];
     qText = item.q;
     ans = item.r;
+    speakWord = item.speak;
     optList = [ans, ...item.wrong.split("、")];
   }
 
   return {
     q: qText,
     ans: ans,
+    speak: speakWord,
     options: makeChoiceList(ans, optList)
   };
 }
@@ -285,7 +301,7 @@ function drawQuestion(){
   const card=document.getElementById('quizCard');
   const q=quiz.question;
   card.innerHTML=`
-    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-q">${q.q} <span class="speak-btn" onclick="speakText('${escapeHtml(q.speak)}')">🔊读</span></div>
     <div class="opt-grid">
       ${q.options.map(o=>`<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${escapeHtml(o)}</button>`).join('')}
     </div>
@@ -299,6 +315,7 @@ function answer(btn,val){
   quiz.locked=true;
   const q=quiz.question, u=me(), fb=document.getElementById('qFeedback');
   document.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; if(o.dataset.opt===q.ans) o.classList.add('correct'); });
+  speakText(q.speak);
   if(val===q.ans){
     quiz.streak++;
     const bonus=quiz.streak>=3?5:0;
