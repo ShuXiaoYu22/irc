@@ -126,6 +126,7 @@
       <a class="nav-item" href="math.html"><span class="ic">🔢</span>数学</a>
       <a class="nav-item" href="chinese.html"><span class="ic">📖</span>语文</a>
       <a class="nav-item" href="english.html"><span class="ic">🔤</span>英语</a>
+      <a class="nav-item" href="wheel.html"><span class="ic">🎡</span>幸运大转盘</a>
       <button class="nav-item" data-view="pets" onclick="go('pets')"><span class="ic">🦸</span>选择宠物</button>
       <button class="nav-item" data-view="profile" onclick="go('profile')"><span class="ic">⭐</span>成长档案</button>
       <button class="nav-item danger" onclick="logout()"><span class="ic">🚪</span>退出登录</button>
@@ -152,11 +153,10 @@ const PETS = {
   zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
   ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
 };
-const DEFAULT_PET = { species:'tiga', name:'迪迦奥特曼', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+const DEFAULT_PET = { species:'tiga', name:'迪迦奥特曼', level:1, exp:0, coins:0, mood:80, correct:0, total:0, fragment:0, rareFragment:0, renameCard:0 };
 function expNeed(level){ return level*20; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
 function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
-function stageIndex(level){ return level>=5?2:level>=3?1:0; }
 function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
@@ -279,7 +279,7 @@ function renderHome(main,u){
           <div class="pitem"><div class="top"><span>经验值</span><span>${p.exp} / ${need}</span></div><div class="bar"><i style="width:${Math.min(100,p.exp/need*100)}%"></i></div></div>
           <div class="pitem"><div class="top"><span>心情值</span><span>${mood} / 100</span></div><div class="bar mood"><i style="width:${mood}%"></i></div></div>
         </div>
-        <div class="feed-tip">💡 选择下面一科开始答题，连续答对奖励更多哦！</div>
+        <div class="feed-tip">💡 选择下面一科开始答题，或者去幸运转盘消耗经验抽奖！</div>
         <div class="subj-grid">
           <a class="subj" href="math.html"><div class="em">🔢</div><div class="sn">数学</div><div class="sd">20 以内加减法</div></a>
           <a class="subj" href="chinese.html"><div class="em">📖</div><div class="sn">语文</div><div class="sd">识字、拼音、古诗</div></a>
@@ -288,6 +288,7 @@ function renderHome(main,u){
         <div class="home-actions">
           <button class="btn ghost" onclick="go('pets')">🔄 换一只宠物</button>
           <button class="btn accent" onclick="renamePet()">✏️ 改名字</button>
+          <a class="btn" href="wheel.html">🎡 幸运转盘</a>
         </div>
       </div>
     </div>`;
