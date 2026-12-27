@@ -93,18 +93,45 @@ function toast(msg){
   toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
 }
 
-// 使用道具
 function useItem(type){
   const bag = getBag();
-  if(bag[type] <= 0){ toast("没有这个道具了"); return; }
-  bag[type] -= 1;
-  saveBag(bag);
-  // 这里你可以写道具效果
-  if(type === "fragment") toast("✅ 使用碎片！");
-  if(type === "rareFragment") toast("✅ 使用稀有碎片！");
-  if(type === "renameCard") toast("✅ 使用改名卡！");
+  if(bag[type] <= 0){
+    toast("没有这个道具了");
+    return;
+  }
+
+  if (type === "renameCard") {
+    // 弹出输入框修改宠物名字
+    const u = me();
+    if (!u) return;
+    const newName = prompt("请输入宠物新名字：", u.pet.name || "");
+    if (newName === null) {
+      // 用户点取消，不消耗改名卡
+      return;
+    }
+    const trimName = newName.trim();
+    if (!trimName) {
+      toast("名字不能为空！");
+      return;
+    }
+    // 校验通过，消耗改名卡 + 保存新名字
+    bag[type] -= 1;
+    saveBag(bag);
+    u.pet.name = trimName;
+    commit(u);
+    toast(`✅ 改名成功！宠物现在叫：${trimName}`);
+  } else if(type === "fragment"){
+    bag[type] -= 1;
+    saveBag(bag);
+    toast("✅ 使用碎片！你可以在这里写碎片升级逻辑");
+  } else if(type === "rareFragment"){
+    bag[type] -= 1;
+    saveBag(bag);
+    toast("✅ 使用稀有碎片！");
+  }
   renderBag();
 }
+
 
 function renderBag(){
   const box = document.getElementById("bagBox");
