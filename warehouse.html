@@ -74,21 +74,33 @@ function currentUsername(){ return localStorage.getItem(LS_SESSION) }
 function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
+const DEFAULT_BAG = {
+  tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
+  fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
+};
+function normalizeBag(bag){
+  const result = {...DEFAULT_BAG};
+  if(bag && typeof bag === 'object'){
+    Object.keys(DEFAULT_BAG).forEach(key=>{
+      const value = bag[key];
+      result[key] = Number.isFinite(Number(value)) && Number(value) >= 0
+        ? Math.floor(Number(value))
+        : 0;
+    });
+  }
+  return result;
+}
 function getBag(){
   try{
     const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
-    return all[currentUsername()] || {
-      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
-      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
-    };
-  }catch{ return {
-      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
-      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
-    }; }
+    return normalizeBag(all[currentUsername()]);
+  }catch{
+    return normalizeBag(null);
+  }
 }
 function saveBag(bag){
   const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
-  all[currentUsername()] = bag;
+  all[currentUsername()] = normalizeBag(bag);
   localStorage.setItem(LS_BAG, JSON.stringify(all));
 }
 
@@ -115,6 +127,7 @@ function cropMinutes(farm, cropId){
   const crops = farm.crops || [];
   const crop = crops.find(item => Number(item.id) === Number(cropId));
   if(crop && Number(crop.minutes) > 0) return Number(crop.minutes);
+  // 与 farm.html 的公式保持一致：2 + 等级 × 1.65 分钟
   return Math.round(2 + Number(cropId) * 1.65);
 }
 function remainingMs(plot, farm){
@@ -261,6 +274,7 @@ function useItem(type){
   renderBag();
 }
 
+
 function renderBag(){
   const box = document.getElementById("bagBox");
   const bag = getBag();
@@ -277,10 +291,13 @@ function renderBag(){
   ];
   let html = "";
   list.forEach(it=>{
+    const count = Number.isFinite(Number(bag[it.key])) && Number(bag[it.key]) >= 0
+      ? Math.floor(Number(bag[it.key]))
+      : 0;
     html += `
     <div class="item-row">
-      <div class="item-name">${it.name} × ${bag[it.key]}</div>
-      <button class="btn" onclick="useItem('${it.key}')" ${bag[it.key]<=0?"disabled":""}>使用</button>
+      <div class="item-name">${it.name} × ${count}</div>
+      <button class="btn" onclick="useItem('${it.key}')" ${count<=0?"disabled":""}>使用</button>
     </div>
     `
   })
