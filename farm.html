@@ -5,6 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>萌宠农场</title>
 <style>
+  const LS_USERS = 'pet_users_v1';
+const LS_SESSION = 'pet_session_v1';
+
+function loadUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_USERS)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(LS_USERS, JSON.stringify(users));
+}
+
+function currentUsername() {
+  return localStorage.getItem(LS_SESSION);
+}
+
+function getAccount() {
+  const name = currentUsername();
+  const users = loadUsers();
+  return name && users[name] ? users[name] : null;
+}
+
+function commitAccount(account) {
+  const users = loadUsers();
+  users[currentUsername()] = account;
+  saveUsers(users);
+}
+
   :root{
     --bg:#eef7e8;
     --card:#ffffff;
