@@ -5,37 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>萌宠农场</title>
 <style>
-  const LS_USERS = 'pet_users_v1';
-const LS_SESSION = 'pet_session_v1';
-
-function loadUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(LS_USERS)) || {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function saveUsers(users) {
-  localStorage.setItem(LS_USERS, JSON.stringify(users));
-}
-
-function currentUsername() {
-  return localStorage.getItem(LS_SESSION);
-}
-
-function getAccount() {
-  const name = currentUsername();
-  const users = loadUsers();
-  return name && users[name] ? users[name] : null;
-}
-
-function commitAccount(account) {
-  const users = loadUsers();
-  users[currentUsername()] = account;
-  saveUsers(users);
-}
-
   :root{
     --bg:#eef7e8;
     --card:#ffffff;
@@ -325,7 +294,6 @@ function commitAccount(account) {
 
 <script>
 /* ==================== 基础配置 ==================== */
-const SAVE_KEY = 'pet_farm_v1';
 const MAX_CROP_LEVEL = 50;
 const MAX_PLOT_LEVEL = 10;
 const BASE_PLOT_COUNT = 6;
@@ -386,11 +354,44 @@ function soilType(level){
 }
 
 /* ==================== 存档 ==================== */
+const LS_USERS = 'pet_users_v1';
+const LS_SESSION = 'pet_session_v1';
+
+let account = getAccount();
 let game = loadGame();
+
+function loadUsers(){
+  try {
+    return JSON.parse(localStorage.getItem(LS_USERS)) || {};
+  } catch(e) {
+    return {};
+  }
+}
+
+function saveUsers(users){
+  localStorage.setItem(LS_USERS, JSON.stringify(users));
+}
+
+function currentUsername(){
+  return localStorage.getItem(LS_SESSION);
+}
+
+function getAccount(){
+  const name = currentUsername();
+  const users = loadUsers();
+  return name && users[name] ? users[name] : null;
+}
+
+function commitAccount(){
+  if(!account) return;
+  const users = loadUsers();
+  users[currentUsername()] = account;
+  saveUsers(users);
+}
 
 function defaultGame(){
   return {
-    coins: 500,
+    coins: 0,
     exp: 0,
     level: 1,
     selectedCrop: 1,
@@ -407,20 +408,70 @@ function defaultGame(){
 }
 
 function loadGame(){
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if(!raw) return defaultGame();
-    const data = JSON.parse(raw);
-    if(!data.plots || !Array.isArray(data.plots)) return defaultGame();
-    if(!data.warehouse || typeof data.warehouse !== 'object') data.warehouse = {};
-    return Object.assign(defaultGame(), data);
-  } catch(e) {
+  const acc = getAccount();
+
+  if(!acc){
+    location.href = 'index.html';
     return defaultGame();
   }
+
+  if(!acc.pet){
+    acc.pet = {
+      species: 'tiga',
+      name: '迪迦奥特曼',
+      level: 1,
+      exp: 0,
+      coins: 0,
+      mood: 80,
+      correct: 0,
+      total: 0
+    };
+  }
+
+  if(typeof acc.pet.coins !== 'number' || Number.isNaN(acc.pet.coins)){
+    acc.pet.coins = 0;
+  }
+
+  const farm = acc.farm || {};
+  const data = {
+    ...defaultGame(),
+    ...farm
+  };
+
+  if(!Array.isArray(data.plots) || !data.plots.length){
+    data.plots = defaultGame().plots;
+  }
+
+  if(!data.warehouse || typeof data.warehouse !== 'object'){
+    data.warehouse = {};
+  }
+
+  // 金币始终以主页账号中的 pet.coins 为准
+  data.coins = acc.pet.coins;
+  return data;
 }
 
 function saveGame(){
-  localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+  if(!account) return;
+
+  // 农场金币写回主页账号，转盘、答题、主页都能读到
+  account.pet.coins = game.coins;
+
+  // 农场其他数据按账号保存
+  account.farm = {
+    exp: game.exp,
+    level: game.level,
+    selectedCrop: game.selectedCrop,
+    warehouse: game.warehouse,
+    plots: game.plots
+  };
+
+  commitAccount();
+}
+
+function goHome(){
+  saveGame();
+  location.href = 'index.html';
 }
 
 /* ==================== 工具 ==================== */
@@ -954,9 +1005,11 @@ function closeModal(){
 
 function resetGame(){
   $('modalTitle').textContent = '重置农场？';
-  $('modalText').textContent = '这会清空金币、经验、仓库、作物和地块升级记录，且无法恢复。';
+  $('modalText').textContent = '这会清空农场经验、仓库、作物和地块升级记录，但不会清空主页金币。';
   $('modalConfirm').onclick = () => {
+    const coins = account && account.pet ? account.pet.coins : 0;
     game = defaultGame();
+    game.coins = coins;
     saveGame();
     render();
     closeModal();
@@ -965,8 +1018,22 @@ function resetGame(){
   $('modalMask').classList.add('show');
 }
 
-/* 每秒刷新倒计时 */
-setInterval(renderPlots, 1000);
+/* 每秒刷新倒计时，并同步主页金币 */
+setInterval(() => {
+  if(account && account.pet){
+    game.coins = account.pet.coins;
+    $('coins').textContent = game.coins;
+  }
+  renderPlots();
+}, 1000);
+
+window.addEventListener('storage', event => {
+  if(event.key === LS_USERS || event.key === LS_SESSION){
+    account = getAccount();
+    game = loadGame();
+    render();
+  }
+});
 
 render();
 </script>
