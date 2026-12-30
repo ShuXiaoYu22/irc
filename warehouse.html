@@ -115,7 +115,6 @@ function cropMinutes(farm, cropId){
   const crops = farm.crops || [];
   const crop = crops.find(item => Number(item.id) === Number(cropId));
   if(crop && Number(crop.minutes) > 0) return Number(crop.minutes);
-  // 与 farm.html 的公式保持一致：2 + 等级 × 1.65 分钟
   return Math.round(2 + Number(cropId) * 1.65);
 }
 function remainingMs(plot, farm){
@@ -262,7 +261,6 @@ function useItem(type){
   renderBag();
 }
 
-
 function renderBag(){
   const box = document.getElementById("bagBox");
   const bag = getBag();
@@ -290,19 +288,38 @@ function renderBag(){
 }
 
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
+  chase:  { name:'阿奇', desc:'汪汪队警犬，勇敢可靠', img:'assets/chase.png', emoji:'🐶' },
+  marshall:{ name:'毛毛', desc:'汪汪队工程犬，热情有活力', img:'assets/marshall.png', emoji:'🐕' },
+  rocky:  { name:'灰灰', desc:'汪汪队回收犬，聪明又环保', img:'assets/rocky.png', emoji:'🐶' },
+  rubble: { name:'小砾', desc:'汪汪队飞行犬，梦想飞向天空', img:'assets/rubble.png', emoji:'🐕' },
+  zuma:   { name:'路马', desc:'汪汪队水上救援犬，沉着冷静', img:'assets/zuma.png', emoji:'🐶' },
+  skye:   { name:'天天', desc:'汪汪队消防犬，勇敢有活力', img:'assets/skye.png', emoji:'🐕' },
+  lili:   { name:'蓝兔', desc:'虹猫蓝兔七侠之一，玉蟾宫宫主', img:'assets/lantu.png', emoji:'🐰' },
+  hongmao:{ name:'虹猫', desc:'虹猫蓝兔七侠之首，白衣少侠', img:'assets/hongmao.png', emoji:'🐱' },
+  shali:  { name:'莎丽', desc:'紫云剑客，剑法灵动', img:'assets/shali.png', emoji:'🦊' },
+  doudou: { name:'逗逗', desc:'雨花剑客，医术高明', img:'assets/doudou.png', emoji:'🐶' },
+  daya:   { name:'大奔', desc:'混世魔王，豪爽仗义', img:'assets/daben.png', emoji:'🐻' },
+  tiaotiao:{ name:'跳跳', desc:'青光剑客，机智果敢', img:'assets/tiaotiao.png', emoji:'🐒' },
+  dada:   { name:'达达', desc:'旋风剑客，憨厚沉稳', img:'assets/dada.png', emoji:'🐮' }
 };
-function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+const PET_MIGRATION = { tiga:'chase', zero:'chase', zeta:'chase', ginga:'chase' };
+function normalizePet(pet){
+  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+  if(PET_MIGRATION[pet.species]) pet.species=PET_MIGRATION[pet.species];
+  if(!PETS[pet.species]) pet.species='chase';
+  pet.name=PETS[pet.species].name;
+  return pet;
+}
+function petInfo(pet){ return PETS[pet.species]||PETS.chase; }
 function petEmoji(pet){
   const p=petInfo(pet);
-  return `<img style="width:32px;height:32px;object-fit:contain" src="${p.img}">`;
+  return `<img style="width:32px;height:32px;object-fit:contain" src="${p.img}" alt="${p.name}" onerror="this.outerHTML='<span>${p.emoji||'🐾'}</span>'">`;
 }
 function refreshSide(){
   const u = me();
   if(!u){ location.href="index.html"; return; }
+  u.pet=normalizePet(u.pet);
+  commit(u);
   document.getElementById("sideName").textContent = currentUsername();
   document.getElementById("sideAva").innerHTML = petEmoji(u.pet);
 }
