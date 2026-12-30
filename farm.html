@@ -123,14 +123,11 @@
   }
   .plot.dry{filter:saturate(.75)}
   .plot.ready{box-shadow:0 0 0 4px rgba(255,201,60,.45),0 10px 24px rgba(255,193,7,.25)}
-  .plot-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
-  .plot-no{
-    background:rgba(0,0,0,.28);color:#fff;border-radius:999px;
-    font-size:12px;font-weight:800;padding:4px 8px;
-  }
+  .plot-top{position:absolute;left:0;right:0;top:8px;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
+  .plot-no{display:none}
   .plot-level{
-    background:rgba(255,255,255,.88);color:#6d3f1b;border-radius:999px;
-    font-size:12px;font-weight:900;padding:4px 8px;
+    color:#fff;font-size:15px;font-weight:900;letter-spacing:.5px;
+    text-shadow:0 2px 5px rgba(0,0,0,.65),0 0 10px rgba(255,255,255,.35);
   }
   .crop{
     text-align:center;font-size:48px;line-height:1.15;margin:8px 0;
@@ -960,8 +957,7 @@ function renderPlots(){
         ${clickable}
       >
         <div class="plot-top">
-          <span class="plot-no">地块 ${plot.id}</span>
-          <span class="plot-level">Lv.${plot.level} · ${soil.name}</span>
+          <span class="plot-level">Lv.${plot.level}</span>
         </div>
 
         <div>
@@ -983,7 +979,6 @@ function renderPlots(){
     grid.innerHTML += `
       <div class="plot locked">
         <div class="plot-top">
-          <span class="plot-no">未解锁</span>
           <span class="plot-level">+1</span>
         </div>
         <div>
