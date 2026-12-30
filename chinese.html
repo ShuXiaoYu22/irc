@@ -37,6 +37,9 @@
   .main{flex:1;min-width:0}
   .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
+  .category-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .cat-btn{background:#eef2ff;color:var(--primary-dark);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+  .cat-btn.active{background:var(--primary);color:#fff}
   .quiz-q{font-size:24px;font-weight:800;text-align:center;margin:26px 0;line-height:1.6}
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
   .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:18px;font-weight:700;transition:.15s}
@@ -75,6 +78,7 @@
         <div class="title">📖 语文练习</div>
         <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
       </div>
+      <div class="category-bar" id="categoryBar"></div>
       <div class="card" id="quizCard"></div>
     </main>
   </div>
@@ -86,19 +90,47 @@ const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
-function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+function me(){
+  const u=currentUsername();
+  if(!u) return null;
+  const users=loadUsers();
+  if(!users[u]) return null;
+  users[u].pet=normalizePet(users[u].pet);
+  saveUsers(users);
+  return users[u];
+}
+function commit(u){ const users=loadUsers(); u.pet=normalizePet(u.pet); users[currentUsername()]=u; saveUsers(users); }
 
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
+  chase:  { name:'阿奇', desc:'汪汪队警犬，勇敢可靠', img:'assets/chase.png', emoji:'🐶' },
+  marshall:{ name:'毛毛', desc:'汪汪队工程犬，热情有活力', img:'assets/marshall.png', emoji:'🐕' },
+  rocky:  { name:'灰灰', desc:'汪汪队回收犬，聪明又环保', img:'assets/rocky.png', emoji:'🐶' },
+  rubble: { name:'小砾', desc:'汪汪队飞行犬，梦想飞向天空', img:'assets/rubble.png', emoji:'🐕' },
+  zuma:   { name:'路马', desc:'汪汪队水上救援犬，沉着冷静', img:'assets/zuma.png', emoji:'🐶' },
+  skye:   { name:'天天', desc:'汪汪队消防犬，勇敢有活力', img:'assets/skye.png', emoji:'🐕' },
+  lili:   { name:'蓝兔', desc:'虹猫蓝兔七侠之一，玉蟾宫宫主', img:'assets/lantu.png', emoji:'🐰' },
+  hongmao:{ name:'虹猫', desc:'虹猫蓝兔七侠之首，白衣少侠', img:'assets/hongmao.png', emoji:'🐱' },
+  shali:  { name:'莎丽', desc:'紫云剑客，剑法灵动', img:'assets/shali.png', emoji:'🦊' },
+  doudou: { name:'逗逗', desc:'雨花剑客，医术高明', img:'assets/doudou.png', emoji:'🐶' },
+  daya:   { name:'大奔', desc:'混世魔王，豪爽仗义', img:'assets/daben.png', emoji:'🐻' },
+  tiaotiao:{ name:'跳跳', desc:'青光剑客，机智果敢', img:'assets/tiaotiao.png', emoji:'🐒' },
+  dada:   { name:'达达', desc:'旋风剑客，憨厚沉稳', img:'assets/dada.png', emoji:'🐮' }
 };
+const PET_MIGRATION = { tiga:'chase', zero:'chase', zeta:'chase', ginga:'chase' };
 function expNeed(level){ return level*20; }
-function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+function normalizePet(pet){
+  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+  if(PET_MIGRATION[pet.species]) pet.species=PET_MIGRATION[pet.species];
+  if(!PETS[pet.species]) pet.species='chase';
+  pet.name=PETS[pet.species].name;
+  return pet;
+}
+function petInfo(pet){ return PETS[pet.species]||PETS.chase; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
+function petEmoji(pet){
+  const p=petInfo(pet), st=stageIndex(pet.level);
+  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span>${escapeHtml(p.emoji||'🐾')}</span>'">`;
+}
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 let toastTimer;
@@ -114,243 +146,256 @@ if(!currentUsername()||!me()){ location.href='index.html'; }
 
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+function pick(arr){ return arr[rand(0,arr.length-1)]; }
+
+const CATEGORIES = [
+  {key:'all',name:'综合练习'},
+  {key:'pinyin',name:'拼音认读'},
+  {key:'words',name:'词语辨析'},
+  {key:'fill',name:'字词填空'},
+  {key:'measure',name:'量词搭配'},
+  {key:'poem',name:'课文古诗'},
+  {key:'synonym',name:'近反义词'},
+  {key:'stroke',name:'笔画偏旁'},
+  {key:'polyphone',name:'多音字'},
+  {key:'initial',name:'声母韵母'},
+  {key:'sentence',name:'句子表达'},
+  {key:'idiom',name:'成语积累'}
+];
+let currentCategory='all';
+
+const BANKS = {
+  pinyin:[
+    {q:'拼音“bái yún”对应的词语是？',r:'白云',w:['白天','白水','百花']},
+    {q:'拼音“xiǎo niǎo”对应的词语是？',r:'小鸟',w:['小牛','小花','小刀']},
+    {q:'拼音“shān shuǐ”对应的词语是？',r:'山水',w:['山里','开水','山羊']},
+    {q:'拼音“xīng xing”对应的词语是？',r:'星星',w:['新月','小刀','西瓜']},
+    {q:'拼音“fēng yǔ”对应的词语是？',r:'风雨',w:['风车','飞鸟','飞机']},
+    {q:'拼音“zǎo shang”对应的词语是？',r:'早上',w:['小草','左手','多少']},
+    {q:'拼音“hóng huā”对应的词语是？',r:'红花',w:['红火','红日','回家']},
+    {q:'拼音“shū bāo”对应的词语是？',r:'书包',w:['书本','小刀','树木']},
+    {q:'拼音“lǜ cǎo”对应的词语是？',r:'绿草',w:['绿色','草地','蓝天']},
+    {q:'拼音“xiǎo yú”对应的词语是？',r:'小鱼',w:['小雨','小鸟','小羊']},
+    {q:'拼音“mā ma”对应的词语是？',r:'妈妈',w:['木马','马车','麻木']},
+    {q:'拼音“lǎo shī”对应的词语是？',r:'老师',w:['老虎','老人','老师']},
+    {q:'拼音“tóng xué”对应的词语是？',r:'同学',w:['同伴','同学','同桌']},
+    {q:'拼音“shēng rì”对应的词语是？',r:'生日',w:['生活','生气','出生']},
+    {q:'拼音“kàn jiàn”对应的词语是？',r:'看见',w:['看书','见面','听见']},
+    {q:'拼音“huí jiā”对应的词语是？',r:'回家',w:['回来','家人','问好']}
+  ],
+  words:[
+    {q:'“春”是什么季节？',r:'春天',w:['夏天','秋天','冬天']},
+    {q:'下面哪个是动物？',r:'青蛙',w:['荷花','大树','小河']},
+    {q:'“飞”最适合形容谁？',r:'小鸟',w:['小鱼','小马','小草']},
+    {q:'“看”的意思和哪个字相近？',r:'瞧',w:['听','说','跑']},
+    {q:'下面哪个词语和“家”有关？',r:'回家',w:['太阳','河水','小鸟']},
+    {q:'“弯弯的月亮”像什么？',r:'小船',w:['大西瓜','小皮球','红苹果']},
+    {q:'“圆圆的荷叶”像什么？',r:'大圆盘',w:['小剪刀','长绳子','红太阳']},
+    {q:'“小鸟在树上”，表示小鸟在哪里？',r:'树上',w:['水里','土里','天上']},
+    {q:'“我和同学一起读书”，“一起”的意思是？',r:'共同',w:['分开','马上','非常']},
+    {q:'下面哪个词语表示颜色？',r:'金黄',w:['跑步','唱歌','书包']},
+    {q:'“认真”的意思最接近？',r:'仔细',w:['马虎','着急','高兴']},
+    {q:'“美丽”的意思最接近？',r:'好看',w:['难看','高大','快乐']},
+    {q:'“勇敢”的反义词是？',r:'胆小',w:['聪明','勤劳','可爱']},
+    {q:'“干净”的反义词是？',r:'肮脏',w:['整齐','明亮','新鲜']},
+    {q:'“高兴”的近义词是？',r:'快乐',w:['伤心','生气','害怕']},
+    {q:'“许多”的近义词是？',r:'很多',w:['很少','一个','没有']}
+  ],
+  fill:[
+    {q:'（ ）学',r:'上',w:['土','山','十']},
+    {q:'（ ）果',r:'水',w:['火','木','目']},
+    {q:'（ ）步',r:'走',w:['足','是','跑']},
+    {q:'（ ）园',r:'公',w:['工','共','红']},
+    {q:'（ ）人',r:'入',w:['八','十','大']},
+    {q:'（ ）苗',r:'禾',w:['木','本','米']},
+    {q:'（ ）睛',r:'目',w:['日','田','由']},
+    {q:'（ ）手',r:'左',w:['右','在','有']},
+    {q:'（ ）天',r:'今',w:['令','金','会']},
+    {q:'（ ）气',r:'生',w:['升','声','深']},
+    {q:'（ ）花',r:'开',w:['关','门','来']},
+    {q:'（ ）书',r:'读',w:['卖','买','看']},
+    {q:'（ ）饭',r:'吃',w:['喝','洗','跑']},
+    {q:'（ ）水',r:'喝',w:['吃','看','听']},
+    {q:'（ ）衣服',r:'穿',w:['洗','找','坐']},
+    {q:'（ ）作业',r:'写',w:['画','唱','跳']},
+    {q:'（ ）老师好',r:'向',w:['像','象','相']},
+    {q:'（ ）心学习',r:'用',w:['月','周','同']},
+    {q:'小鸟在树上（ ）歌。',r:'唱',w:['跳','跑','写']},
+    {q:'妈妈在厨房里（ ）饭。',r:'做',w:['坐','作','昨']},
+    {q:'太阳从东方（ ）起来。',r:'升',w:['生','声','深']},
+    {q:'我把书包（ ）在桌子上。',r:'放',w:['方','房','防']}
+  ],
+  measure:[
+    {q:'一（ ）伞',r:'把',w:['个','只','片']},
+    {q:'一（ ）河',r:'条',w:['头','朵','本']},
+    {q:'一（ ）树',r:'棵',w:['只','个','张']},
+    {q:'一（ ）船',r:'艘',w:['条','个','把']},
+    {q:'一（ ）桌子',r:'张',w:['把','个','朵']},
+    {q:'一（ ）诗',r:'首',w:['本','条','片']},
+    {q:'一（ ）小狗',r:'只',w:['头','条','棵']},
+    {q:'一（ ）井',r:'口',w:['个','把','张']},
+    {q:'一（ ）白云',r:'朵',w:['条','本','只']},
+    {q:'一（ ）书',r:'本',w:['张','棵','把']},
+    {q:'一（ ）铅笔',r:'支',w:['个','朵','条']},
+    {q:'一（ ）马',r:'匹',w:['只','头','棵']},
+    {q:'一（ ）牛',r:'头',w:['匹','只','条']},
+    {q:'一（ ）叶子',r:'片',w:['朵','本','把']},
+    {q:'一（ ）星星',r:'颗',w:['个','张','条']},
+    {q:'一（ ）衣服',r:'件',w:['条','朵','棵']},
+    {q:'一（ ）画',r:'幅',w:['张','本','只']},
+    {q:'一（ ）课',r:'节',w:['个','把','片']}
+  ],
+  poem:[
+    {q:'远看山有色，近听（ ）无声。',r:'水',w:['花','鸟','风']},
+    {q:'江南可采莲，莲叶何（ ）。',r:'田田',w:['青青','红红','飘飘']},
+    {q:'谷穗弯弯，他鞠着躬说：我是（ ）。',r:'秋天',w:['春天','夏天','冬天']},
+    {q:'雪人大肚子一挺，他顽皮地说：我就是（ ）。',r:'冬天',w:['春天','秋天','夏天']},
+    {q:'一二三四五，金木水火（ ）。',r:'土',w:['山','云','风']},
+    {q:'小时不识月，呼作（ ）盘。',r:'白玉',w:['白银','月亮','圆圆']},
+    {q:'春去花还在，（ ）来鸟不惊。',r:'人',w:['风','云','雨']},
+    {q:'床前明月光，疑是地上（ ）。',r:'霜',w:['雪','冰','雨']},
+    {q:'举头望明月，低头思（ ）。',r:'故乡',w:['朋友','老师','同学']},
+    {q:'春眠不觉晓，处处闻啼（ ）。',r:'鸟',w:['花','雨','风']},
+    {q:'夜来风雨声，花落知（ ）。',r:'多少',w:['几个','明天','今天']},
+    {q:'锄禾日当午，汗滴禾下（ ）。',r:'土',w:['田','苗','草']},
+    {q:'谁知盘中餐，粒粒皆（ ）。',r:'辛苦',w:['快乐','美丽','香甜']},
+    {q:'两个黄鹂鸣翠柳，一行白鹭上（ ）。',r:'青天',w:['白云','高山','大海']},
+    {q:'飞流直下三千尺，疑是银河落（ ）。',r:'九天',w:['人间','天上','山间']},
+    {q:'桃花潭水深千尺，不及汪伦送我（ ）。',r:'情',w:['礼','心','花']}
+  ],
+  synonym:[
+    {q:'“大”的反义词是？',r:'小',w:['多','上','左']},
+    {q:'“来”的反义词是？',r:'去',w:['走','回','开']},
+    {q:'“前”的反义词是？',r:'后',w:['左','右','下']},
+    {q:'“黑”的反义词是？',r:'白',w:['红','黄','青']},
+    {q:'“多”的反义词是？',r:'少',w:['大','高','远']},
+    {q:'“开心”的近义词是？',r:'高兴',w:['伤心','回家','好看']},
+    {q:'“早”的反义词是？',r:'晚',w:['快','高','长']},
+    {q:'“高”的反义词是？',r:'矮',w:['大','长','远']},
+    {q:'“远”的反义词是？',r:'近',w:['长','小','低']},
+    {q:'“白”的反义词是？',r:'黑',w:['红','蓝','绿']},
+    {q:'“好”的反义词是？',r:'坏',w:['美','新','快']},
+    {q:'“快”的反义词是？',r:'慢',w:['早','高','小']},
+    {q:'“明亮”的近义词是？',r:'光亮',w:['黑暗','安静','寒冷']},
+    {q:'“朋友”的近义词是？',r:'伙伴',w:['敌人','老师','家人']},
+    {q:'“漂亮”的近义词是？',r:'美丽',w:['难看','可爱','干净']},
+    {q:'“立刻”的近义词是？',r:'马上',w:['慢慢','后来','已经']}
+  ],
+  stroke:[
+    {q:'“山”一共有几画？',r:'3画',w:['2画','4画','5画']},
+    {q:'“日”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“田”一共有几画？',r:'5画',w:['4画','6画','7画']},
+    {q:'“火”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“手”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“云”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“口”一共有几画？',r:'3画',w:['2画','4画','5画']},
+    {q:'“耳”一共有几画？',r:'6画',w:['5画','7画','8画']},
+    {q:'“目”一共有几画？',r:'5画',w:['4画','6画','7画']},
+    {q:'“水”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“木”一共有几画？',r:'4画',w:['3画','5画','6画']},
+    {q:'“禾”一共有几画？',r:'5画',w:['4画','6画','7画']},
+    {q:'“上”一共有几画？',r:'3画',w:['2画','4画','5画']},
+    {q:'“下”一共有几画？',r:'3画',w:['2画','4画','5画']},
+    {q:'“人”一共有几画？',r:'2画',w:['1画','3画','4画']},
+    {q:'“大”一共有几画？',r:'3画',w:['2画','4画','5画']},
+    {q:'“我”一共有几画？',r:'7画',w:['6画','8画','9画']},
+    {q:'“你”一共有几画？',r:'7画',w:['6画','8画','9画']},
+    {q:'“们”一共有几画？',r:'5画',w:['4画','6画','7画']},
+    {q:'“明”一共有几画？',r:'8画',w:['7画','9画','10画']}
+  ],
+  polyphone:[
+    {q:'“乐”读 yuè，可以组哪个词？',r:'音乐',w:['快乐','开心','乐园']},
+    {q:'“长”读 zhǎng，可以组哪个词？',r:'长大',w:['长短','长绳','长跑']},
+    {q:'“着”读 zháo，可以组哪个词？',r:'着火',w:['看着','跟着','沿着']},
+    {q:'“数”读 shù，可以组哪个词？',r:'数字',w:['数星星','数一下','数清']},
+    {q:'“觉”读 jué，可以组哪个词？',r:'感觉',w:['睡觉','午觉','睡熟']},
+    {q:'“行”读 háng，可以组哪个词？',r:'银行',w:['行走','行人','飞行']},
+    {q:'“地”读 de，可以组哪个词？',r:'飞快地',w:['土地','草地','田地']},
+    {q:'“得”读 de，可以组哪个词？',r:'跑得快',w:['得到','得奖','获得']},
+    {q:'“还”读 huán，可以组哪个词？',r:'归还',w:['还有','还是','还在']},
+    {q:'“为”读 wèi，可以组哪个词？',r:'因为',w:['成为','为人','为难']},
+    {q:'“重”读 zhòng，可以组哪个词？',r:'重量',w:['重新','重复','重来']},
+    {q:'“只”读 zhī，可以组哪个词？',r:'一只鸟',w:['只有','只是','只要']},
+    {q:'“种”读 zhòng，可以组哪个词？',r:'种树',w:['种子','种类','品种']},
+    {q:'“好”读 hào，可以组哪个词？',r:'爱好',w:['好人','好看','你好']},
+    {q:'“少”读 shào，可以组哪个词？',r:'少年',w:['多少','很少','少数']},
+    {q:'“都”读 dōu，可以组哪个词？',r:'都是',w:['首都','都市','都城']}
+  ],
+  initial:[
+    {q:'下面哪一个是声母？',r:'b',w:['ai','er','zhi']},
+    {q:'下面哪一个是声母？',r:'sh',w:['an','un','ye']},
+    {q:'下面哪一个是声母？',r:'k',w:['ing','ao','ri']},
+    {q:'下面哪一个是声母？',r:'m',w:['ei','in','yuan']},
+    {q:'下面哪一个是声母？',r:'zh',w:['ou','en','yi']},
+    {q:'下面哪一个是声母？',r:'p',w:['ang','ie','wu']},
+    {q:'下面哪一个是声母？',r:'d',w:['ui','an','ying']},
+    {q:'下面哪一个是声母？',r:'t',w:['ao','in','yu']},
+    {q:'下面哪一个是声母？',r:'n',w:['ei','ong','ye']},
+    {q:'下面哪一个是声母？',r:'l',w:['ou','ang','wu']},
+    {q:'下面哪一个是声母？',r:'f',w:['ai','en','yuan']},
+    {q:'下面哪一个是声母？',r:'h',w:['ing','ui','yi']},
+    {q:'下面哪一个是声母？',r:'j',w:['ao','un','er']},
+    {q:'下面哪一个是声母？',r:'q',w:['ei','an','ri']},
+    {q:'下面哪一个是声母？',r:'x',w:['ou','ing','ye']},
+    {q:'下面哪一个是声母？',r:'r',w:['ai','ang','wu']}
+  ],
+  sentence:[
+    {q:'“我在学校读书。”这句话说的是在哪里？',r:'学校',w:['家里','公园','商店']},
+    {q:'“小鸟在天上飞。”谁在飞？',r:'小鸟',w:['小鱼','小马','青蛙']},
+    {q:'“妈妈给我买了一本书。”谁买书？',r:'妈妈',w:['我','老师','同学']},
+    {q:'“我和小红一起画画。”“一起”表示什么？',r:'共同做',w:['分开做','马上做','不做']},
+    {q:'“天上的星星一闪一闪的。”这句话描写的是什么？',r:'星星',w:['月亮','白云','太阳']},
+    {q:'下面哪句话是完整的句子？',r:'我去上学。',w:['去上学','我的书包','在教室里']},
+    {q:'“因为下雨，所以我们不去公园。”表示原因的部分是？',r:'下雨',w:['不去公园','我们','公园']},
+    {q:'“他不但学习认真，而且乐于助人。”这句话的意思是？',r:'学习认真，也帮助别人',w:['只学习不帮助人','不认真学习','不喜欢学习']},
+    {q:'“秋天到了，树叶黄了。”这句话描写的季节是？',r:'秋天',w:['春天','夏天','冬天']},
+    {q:'“小猫把鱼吃完了。”改成“被”字句，正确的是？',r:'鱼被小猫吃完了。',w:['小猫被鱼吃完了。','鱼把小猫吃完了。','小猫吃鱼了。']},
+    {q:'“我把作业写完了。”改成“被”字句，正确的是？',r:'作业被我写完了。',w:['我被作业写完了。','作业把我写完了。','我写完作业。']},
+    {q:'“弯弯的月亮像小船。”这句话用了什么写法？',r:'比喻',w:['拟人','反问','排比']},
+    {q:'“小草从土里探出头来。”这句话用了什么写法？',r:'拟人',w:['比喻','夸张','设问']},
+    {q:'下面哪一句是疑问句？',r:'你今天去上学吗？',w:['我今天去上学。','今天天气真好。','请把书给我。']},
+    {q:'下面哪一句是感叹句？',r:'公园里的花真美啊！',w:['公园里的花很美。','公园里的花美吗？','公园里有花。']},
+    {q:'“他跑得像兔子一样快。”这句话主要说明什么？',r:'他跑得很快',w:['他像兔子一样可爱','兔子跑得很慢','他在追兔子']}
+  ],
+  idiom:[
+    {q:'“一心一意”的意思是？',r:'专心一致',w:['三心二意','非常热闹','速度很快']},
+    {q:'“四面八方”表示什么？',r:'各个方向',w:['四个方面','很多地方','四面都是墙']},
+    {q:'“五颜六色”形容什么？',r:'颜色很多',w:['数量很少','声音很大','形状很怪']},
+    {q:'“高高兴兴”表示什么？',r:'非常开心',w:['非常难过','非常生气','非常害怕']},
+    {q:'“自言自语”的意思是？',r:'自己跟自己说话',w:['和别人吵架','大声唱歌','认真读书']},
+    {q:'“目不转睛”形容什么？',r:'注意力集中',w:['眼睛很累','到处乱看','闭上眼睛']},
+    {q:'“人山人海”形容什么？',r:'人非常多',w:['人很少','山很高','海很大']},
+    {q:'“春暖花开”描写的是哪个季节？',r:'春天',w:['夏天','秋天','冬天']},
+    {q:'“秋高气爽”描写的是哪个季节？',r:'秋天',w:['春天','夏天','冬天']},
+    {q:'“大雪纷飞”描写的是哪个季节？',r:'冬天',w:['春天','夏天','秋天']},
+    {q:'“亡羊补牢”告诉我们什么道理？',r:'出了问题及时补救还不晚',w:['做事不要着急','羊丢了就不用管','要一直等待']},
+    {q:'“守株待兔”告诉我们什么道理？',r:'不能心存侥幸，要努力做事',w:['兔子很可爱','等待就能成功','要保护树木']},
+    {q:'“画蛇添足”的意思是？',r:'多此一举，反而不好',w:['画得很好','做事认真','增加本领']},
+    {q:'“井底之蛙”比喻什么样的人？',r:'见识短浅的人',w:['知识丰富的人','勇敢的人','勤劳的人']},
+    {q:'“狐假虎威”的意思是？',r:'借着别人的威风吓唬人',w:['狐狸很勇敢','老虎很聪明','动物很团结']},
+    {q:'“愚公移山”告诉我们什么？',r:'坚持努力就能克服困难',w:['遇到困难就放弃','不要做大事','山很容易搬走']}
+  ]
+};
 
 function makeChoiceList(answer, pool){
-  const opts = new Set([answer]);
-  while(opts.size < 4 && pool.length > 0){
-    const pick = pool[rand(0, pool.length - 1)];
-    if(pick !== answer) opts.add(pick);
+  const opts=new Set([answer]);
+  const candidates=shuffle(pool.slice());
+  for(const item of candidates){
+    if(opts.size>=4) break;
+    if(item!==answer) opts.add(item);
   }
+  let extra=1;
+  while(opts.size<4){ opts.add(answer+' '+extra); extra++; }
   return shuffle([...opts]);
 }
 
 function makeChinese(){
-  const type = rand(0,13);
-  let qText, ans, optList;
-
-  // 0：拼音选词语
-  if(type === 0){
-    const list = [
-      {p:"bái yún",w:"白云",wrong:"白天、白水、百花"},
-      {p:"xiǎo niǎo",w:"小鸟",wrong:"小牛、小花、小刀"},
-      {p:"shān shuǐ",w:"山水",wrong:"山里、开水、山羊"},
-      {p:"xīng xing",w:"星星",wrong:"新月、小刀、西瓜"},
-      {p:"fēng yǔ",w:"风雨",wrong:"风车、飞鸟、飞机"},
-      {p:"zǎo shang",w:"早上",wrong:"小草、左手、多少"},
-      {p:"hóng huā",w:"红花",wrong:"红火、红日、回家"},
-      {p:"shū bāo",w:"书包",wrong:"书本、小刀、树木"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = `拼音“${item.p}”对应的词语是？`;
-    ans = item.w;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 1：选正确读音
-  else if(type === 1){
-    const list = [
-      {h:"长",r:"cháng",wrong:"zhǎng、cáng、zǎng",tip:"长短"},
-      {h:"着",r:"zhe",wrong:"zháo、zhuó、zhé",tip:"看着"},
-      {h:"数",r:"shǔ",wrong:"shù、sù、shū",tip:"数星星"},
-      {h:"乐",r:"lè",wrong:"yuè、yào、lài",tip:"快乐"},
-      {h:"觉",r:"jiào",wrong:"jué、jiāo、jiè",tip:"睡觉"},
-      {h:"伞",r:"sǎn",wrong:"shǎn、sàn、sān",tip:"雨伞"},
-      {h:"春",r:"chūn",wrong:"cūn、chōng、chūn",tip:"春天"},
-      {h:"村",r:"cūn",wrong:"chūn、cōng、cún",tip:"村子"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = `“${item.h}”在“${item.tip}”里的正确读音是？`;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 2：形近字选字填空
-  else if(type === 2){
-    const list = [
-      {q:"（ ）学",r:"上",wrong:"土、山、十"},
-      {q:"（ ）果",r:"水",wrong:"火、木、目"},
-      {q:"（ ）步",r:"走",wrong:"足、是、足"},
-      {q:"（ ）园",r:"公",wrong:"工、共、红"},
-      {q:"（ ）人",r:"入",wrong:"人、八、十"},
-      {q:"（ ）苗",r:"禾",wrong:"木、本、米"},
-      {q:"（ ）睛",r:"目",wrong:"日、田、由"},
-      {q:"（ ）手",r:"左",wrong:"右、在、有"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 3：量词
-  else if(type === 3){
-    const list = [
-      {q:"一（ ）伞",r:"把",wrong:"个、只、片"},
-      {q:"一（ ）河",r:"条",wrong:"头、朵、本"},
-      {q:"一（ ）树",r:"棵",wrong:"只、个、张"},
-      {q:"一（ ）船",r:"艘",wrong:"条、个、把"},
-      {q:"一（ ）桌子",r:"张",wrong:"把、个、朵"},
-      {q:"一（ ）诗",r:"首",wrong:"本、条、片"},
-      {q:"一（ ）小狗",r:"只",wrong:"头、条、棵"},
-      {q:"一（ ）井",r:"口",wrong:"个、把、张"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 4：课文原句填空
-  else if(type === 4){
-    const list = [
-      {q:"远看山有色，近听（ ）无声",r:"水",wrong:"花、鸟、风"},
-      {q:"江南可采莲，莲叶何（ ）",r:"田田",wrong:"青青、红红、飘飘"},
-      {q:"谷穗弯弯，他鞠着躬说：我是（ ）",r:"秋天",wrong:"春天、夏天、冬天"},
-      {q:"雪人大肚子一挺，他顽皮地说：我就是（ ）",r:"冬天",wrong:"春天、秋天、夏天"},
-      {q:"一二三四五，金木水火（ ）",r:"土",wrong:"山、云、风"},
-      {q:"小时不识月，呼作（ ）盘",r:"白玉",wrong:"白银、月亮、圆圆"},
-      {q:"春去花还在，（ ）来鸟不惊",r:"人",wrong:"风、云、雨"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 5：近反义词
-  else if(type === 5){
-    const list = [
-      {q:"“大”的反义词是？",r:"小",wrong:"多、上、左"},
-      {q:"“来”的反义词是？",r:"去",wrong:"走、回、开"},
-      {q:"“前”的反义词是？",r:"后",wrong:"左、右、下"},
-      {q:"“黑”的反义词是？",r:"白",wrong:"红、黄、青"},
-      {q:"“多”的反义词是？",r:"少",wrong:"大、高、远"},
-      {q:"“开心”的近义词是？",r:"高兴",wrong:"伤心、回家、好看"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 6：生字辨析
-  else if(type === 6){
-    const list = [
-      {q:"下面哪个词语和“家”有关？",r:"回家",wrong:"太阳、河水、小鸟"},
-      {q:"“春”是什么季节？",r:"春天",wrong:"夏天、秋天、冬天"},
-      {q:"下面哪个是动物？",r:"青蛙",wrong:"荷花、大树、小河"},
-      {q:"“飞”最适合形容谁？",r:"小鸟",wrong:"小鱼、小马、小草"},
-      {q:"“看”的意思和哪个字相近？",r:"瞧",wrong:"听、说、跑"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 7：笔画数
-  else if(type === 7){
-    const list = [
-      {q:"“山”一共有几画？",r:"3画",wrong:"2画、4画、5画"},
-      {q:"“日”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
-      {q:"“田”一共有几画？",r:"5画",wrong:"4画、6画、7画"},
-      {q:"“火”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
-      {q:"“手”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
-      {q:"“云”一共有几画？",r:"4画",wrong:"3画、5画、6画"},
-      {q:"“口”一共有几画？",r:"3画",wrong:"2画、4画、5画"},
-      {q:"“耳”一共有几画？",r:"6画",wrong:"5画、7画、8画"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 8：多音字组词
-  else if(type === 8){
-    const list = [
-      {q:"“乐”读 yuè，可以组哪个词？",r:"音乐",wrong:"快乐、开心、乐园"},
-      {q:"“长”读 zhǎng，可以组哪个词？",r:"长大",wrong:"长短、长绳、长跑"},
-      {q:"“着”读 zháo，可以组哪个词？",r:"着火",wrong:"看着、跟着、沿着"},
-      {q:"“数”读 shù，可以组哪个词？",r:"数字",wrong:"数星星、数一下、数清"},
-      {q:"“觉”读 jué，可以组哪个词？",r:"感觉",wrong:"睡觉、午觉、睡熟"},
-      {q:"“行”读 háng，可以组哪个词？",r:"银行",wrong:"行走、行人、飞行"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 9：声母
-  else if(type === 9){
-    const list = [
-      {q:"下面哪一个是声母？",r:"b",wrong:"ai、er、zhi"},
-      {q:"下面哪一个是声母？",r:"sh",wrong:"an、un、ye"},
-      {q:"下面哪一个是声母？",r:"k",wrong:"ing、ao、ri"},
-      {q:"下面哪一个是声母？",r:"m",wrong:"ei、in、yuan"},
-      {q:"下面哪一个是声母？",r:"zh",wrong:"ou、en、yi"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 10：韵母（单韵母、复韵母）
-  else if(type === 10){
-    const list = [
-      {q:"下面哪一个是韵母？",r:"ai",wrong:"g、ch、shi"},
-      {q:"下面哪一个是韵母？",r:"ei",wrong:"t、s、wu"},
-      {q:"下面哪一个是韵母？",r:"ao",wrong:"d、r、yu"},
-      {q:"下面哪一个是韵母？",r:"ou",wrong:"n、z、yin"},
-      {q:"下面哪一个是单韵母？",r:"o",wrong:"ui、an、ying"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 11：整体认读音节
-  else if(type === 11){
-    const list = [
-      {q:"下面哪一个是整体认读音节？",r:"zhi",wrong:"h、ui、an"},
-      {q:"下面哪一个是整体认读音节？",r:"shi",wrong:"l、ao、en"},
-      {q:"下面哪一个是整体认读音节？",r:"yuan",wrong:"q、ou、in"},
-      {q:"下面哪一个是整体认读音节？",r:"ying",wrong:"x、ei、un"},
-      {q:"下面哪一个是整体认读音节？",r:"wu",wrong:"p、ai、ang"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 12：前鼻韵母
-  else if(type === 12){
-    const list = [
-      {q:"下面哪一个是前鼻韵母？",r:"an",wrong:"ai、ang、zh"},
-      {q:"下面哪一个是前鼻韵母？",r:"en",wrong:"ei、eng、sh"},
-      {q:"下面哪一个是前鼻韵母？",r:"in",wrong:"ao、ing、ch"},
-      {q:"下面哪一个是前鼻韵母？",r:"un",wrong:"ou、ong、z"},
-      {q:"下面哪一个是前鼻韵母？",r:"ün",wrong:"ui、iang、c"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-  // 13：后鼻韵母
-  else {
-    const list = [
-      {q:"下面哪一个是后鼻韵母？",r:"ang",wrong:"an、ai、b"},
-      {q:"下面哪一个是后鼻韵母？",r:"eng",wrong:"en、ei、f"},
-      {q:"下面哪一个是后鼻韵母？",r:"ing",wrong:"in、ao、d"},
-      {q:"下面哪一个是后鼻韵母？",r:"ong",wrong:"un、ou、g"},
-    ];
-    const item = list[rand(0,list.length-1)];
-    qText = item.q;
-    ans = item.r;
-    optList = [ans, ...item.wrong.split("、")];
-  }
-
-  return {
-    q: qText,
-    ans: ans,
-    options: makeChoiceList(ans, optList)
-  };
+  const key=currentCategory==='all'?pick(Object.keys(BANKS)):currentCategory;
+  const item=pick(BANKS[key]);
+  return {q:item.q,ans:item.r,options:makeChoiceList(item.r,item.w)};
 }
 
-let quiz={ question:null, locked:false, streak:0 };
+let quiz={question:null,locked:false,streak:0};
 
 function refreshHeader(){
   const u=me(); if(!u) return;
@@ -358,10 +403,20 @@ function refreshHeader(){
   document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
   document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
+function renderCategories(){
+  document.getElementById('categoryBar').innerHTML=CATEGORIES.map(item=>`
+    <button class="cat-btn ${item.key===currentCategory?'active':''}" onclick="setCategory('${item.key}')">${item.name}</button>
+  `).join('');
+}
+function setCategory(key){
+  currentCategory=key;
+  quiz.streak=0;
+  renderCategories();
+  nextQuestion();
+}
 function nextQuestion(){ quiz.question=makeChinese(); quiz.locked=false; drawQuestion(); }
 function drawQuestion(){
-  const card=document.getElementById('quizCard');
-  const q=quiz.question;
+  const card=document.getElementById('quizCard'), q=quiz.question;
   card.innerHTML=`
     <div class="quiz-q">${q.q}</div>
     <div class="opt-grid">
@@ -375,19 +430,26 @@ function drawQuestion(){
 function answer(btn,val){
   if(quiz.locked) return;
   quiz.locked=true;
-  const q=quiz.question, u=me(), fb=document.getElementById('qFeedback');
-  document.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; if(o.dataset.opt===q.ans) o.classList.add('correct'); });
+  const q=quiz.question,u=me(),fb=document.getElementById('qFeedback');
+  document.querySelectorAll('.opt').forEach(o=>{
+    o.disabled=true;
+    if(o.dataset.opt===q.ans) o.classList.add('correct');
+  });
   if(val===q.ans){
     quiz.streak++;
     const bonus=quiz.streak>=3?5:0;
-    const expGain=10+bonus, coinGain=5+bonus;
-    u.pet.correct++; u.pet.total++;
-    u.pet.exp+=expGain; u.pet.coins+=coinGain;
+    const expGain=10+bonus,coinGain=5+bonus;
+    u.pet.correct++;u.pet.total++;
+    u.pet.exp+=expGain;u.pet.coins+=coinGain;
     u.pet.mood=Math.min(100,u.pet.mood+6);
     fb.className='quiz-feedback good';
     fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
     let leveled=false;
-    while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
+    while(u.pet.exp>=expNeed(u.pet.level)){
+      u.pet.exp-=expNeed(u.pet.level);
+      u.pet.level++;
+      leveled=true;
+    }
     if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
@@ -397,10 +459,11 @@ function answer(btn,val){
     fb.className='quiz-feedback bad';
     fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
   }
-  commit(u); refreshHeader();
+  commit(u);refreshHeader();
   setTimeout(nextQuestion,1100);
 }
 
+renderCategories();
 refreshHeader();
 nextQuestion();
 </script>
