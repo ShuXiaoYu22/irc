@@ -101,8 +101,16 @@ function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUse
 function getBag(){
   try{
     const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
-    return all[currentUsername()] || { fragment:0, rareFragment:0, renameCard:0 };
-  }catch{ return { fragment:0, rareFragment:0, renameCard:0 }; }
+    return all[currentUsername()] || {
+      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
+      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
+    };
+  }catch{
+    return {
+      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
+      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
+    };
+  }
 }
 function saveBag(bag){
   const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
@@ -136,14 +144,18 @@ const centerX = 180;
 const centerY = 180;
 
 const prizeList = [
-  { name: "🍀谢谢参与", color: "#fff1ee", weight: 8, type: "none" },
-  { name: "💰金币200", color: "#fff6cc", weight: 24, type: "coin", val: 200 },
-  { name: "❤️心情回满", color: "#e8deff", weight: 20, type: "moodFull" },
-  { name: "✨碎片", color: "#dcfce7", weight: 18, type: "fragment" },
-  { name: "📘改名卡", color: "#ffe8f0", weight: 12, type: "renameCard" },
-  { name: "💰金币500", color: "#e0edff", weight: 10, type: "coin", val: 500 },
-  { name: "⭐稀有碎片", color: "#fff2cc", weight: 5, type: "rareFragment" },
-  { name: "🎁惊喜礼包", color: "#f3e8ff", weight: 7, type: "gift" },
+  { name: "🍀谢谢参与", color: "#fff1ee", weight: 7, type: "none" },
+  { name: "💰金币100", color: "#fff6cc", weight: 18, type: "coin", val: 100 },
+  { name: "📺电视碎片", color: "#e8deff", weight: 16, type: "tvFragment", count: 1 },
+  { name: "📱手机碎片", color: "#dcfce7", weight: 13, type: "phoneFragment", count: 1 },
+  { name: "🧪生长肥料", color: "#e0edff", weight: 12, type: "fertilizer", count: 1 },
+  { name: "💰金币300", color: "#ffe8f0", weight: 14, type: "coin", val: 300 },
+  { name: "💧浇水壶", color: "#d8f3ff", weight: 11, type: "waterBottle", count: 1 },
+  { name: "⚡加速药水", color: "#e7f8d8", weight: 10, type: "speedPotion", count: 1 },
+  { name: "💰金币500", color: "#fff0c2", weight: 10, type: "coin", val: 500 },
+  { name: "🧤丰收手套", color: "#fff2cc", weight: 8, type: "harvestGloves", count: 1 },
+  { name: "🍬心情糖果", color: "#f3e8ff", weight: 7, type: "moodCandy", count: 1 },
+  { name: "💰金币1000", color: "#ffe0b3", weight: 4, type: "coin", val: 1000 }
 ];
 const sectorAngle = (Math.PI * 2) / prizeList.length;
 
@@ -175,9 +187,12 @@ function drawWheel(baseRotate = 0) {
     ctx.save();
     ctx.rotate(midAngle);
     ctx.fillStyle = "#222";
-    ctx.font = "bold 15px sans-serif";
+    ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(p.name, R * 0.62, 6);
+    const lines = p.name.length > 7 ? [p.name.slice(0, 5), p.name.slice(5)] : [p.name];
+    lines.forEach((line, index) => {
+      ctx.fillText(line, R * 0.62, 2 - index * 14);
+    });
     ctx.restore();
   }
   ctx.beginPath();
@@ -213,7 +228,7 @@ function spinToPrize(prize, onEnd) {
   spinning = true;
   cancelAnimationFrame(animId);
   const idx = prizeList.indexOf(prize);
-  const target = rotateDeg + 1440 + (idx * 45 + 22.5);
+  const target = rotateDeg + 1440 + (idx * (360 / prizeList.length) + (360 / prizeList.length) / 2);
   const start = rotateDeg;
   const dur = 3200;
   const t0 = performance.now();
@@ -237,15 +252,12 @@ function spinToPrize(prize, onEnd) {
 }
 
 function applyReward(pet, prize) {
-  if (prize.type === "coin") pet.coins += prize.val;
-  if (prize.type === "moodFull") pet.mood = 100;
-  if (prize.type === "gift") {
-    pet.coins += 300;
-    pet.mood = 100;
+  if (prize.type === "coin") {
+    pet.coins += prize.val;
+    return;
   }
-  // 道具加到背包
-  if (prize.type === "fragment" || prize.type === "rareFragment" || prize.type === "renameCard") {
-    addItem(prize.type, 1);
+  if (prize.type !== "none") {
+    addItem(prize.type, prize.count || 1);
   }
 }
 
@@ -292,22 +304,25 @@ function draw11() {
   for (let i = 0; i < 11; i++) {
     list.push(getPrize());
   }
-  let sumCoin = 0, fullMood = false, frag = 0, rareFrag = 0, rename = 0, gift = false;
+  const counts = {};
+  let sumCoin = 0;
   list.forEach(p => {
     applyReward(u.pet, p);
-    if (p.type === "coin") sumCoin += p.val;
-    if (p.type === "moodFull") fullMood = true;
-    if (p.type === "fragment") frag += 1;
-    if (p.type === "rareFragment") rareFrag += 1;
-    if (p.type === "renameCard") rename += 1;
-    if (p.type === "gift") gift = true;
+    if (p.type === "coin") {
+      sumCoin += p.val;
+    } else if (p.type !== "none") {
+      counts[p.type] = (counts[p.type] || 0) + (p.count || 1);
+    }
   });
   commit(u);
   const lastPrize = list[10];
   spinToPrize(lastPrize, () => {
-    let msg = `十连汇总：\n金币+${sumCoin}，碎片×${frag}，稀有碎片×${rareFrag}，改名卡×${rename}`;
-    if (fullMood) msg += "，心情已回满";
-    if (gift) msg += "，抽到惊喜礼包！";
+    const itemText = Object.entries(counts).map(([type, count]) => {
+      const prize = prizeList.find(item => item.type === type);
+      return `${prize ? prize.name.replace(/^[^\u4e00-\u9fa5A-Za-z]+/, '') : type}×${count}`;
+    }).join('，');
+    let msg = `十连汇总：\n金币+${sumCoin}`;
+    if (itemText) msg += `，${itemText}`;
     showResult(msg);
     refreshUI();
   });
