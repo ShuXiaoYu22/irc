@@ -52,6 +52,7 @@
   .pet-stage{text-align:center;padding:20px 0}
   .pet-emoji{font-size:110px;line-height:1;animation:bounce 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(108,140,255,.3))}
   .pet-emoji img,.pet-img{width:110px;height:110px;display:block;margin:0 auto;object-fit:contain}
+  .pet-emoji-fallback{font-size:82px;line-height:110px;display:block;text-align:center}
   .pet-img.s1{filter:drop-shadow(0 0 6px rgba(255,217,59,.85))}
   .pet-img.s2{filter:drop-shadow(0 0 10px rgba(255,217,59,.95)) drop-shadow(0 0 22px rgba(255,217,59,.5))}
   @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
@@ -72,6 +73,7 @@
   .pet-option.selected{border-color:var(--primary);background:#f3f6ff;box-shadow:var(--shadow)}
   .pet-option .em{font-size:60px}
   .pet-option .em img{width:70px;height:70px;display:block;margin:0 auto;object-fit:contain}
+  .pet-option .em .pet-emoji-fallback{font-size:48px;line-height:70px;display:block;text-align:center}
   .pet-option .pname{font-weight:800;margin:10px 0 4px}
   .pet-option .desc{font-size:12px;color:var(--muted)}
   .subj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
@@ -183,12 +185,21 @@ function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
+  chase:  { name:'阿奇', desc:'汪汪队警犬，勇敢可靠', img:'assets/chase.png', emoji:'🐶' },
+  marshall:{ name:'毛毛', desc:'汪汪队工程犬，热情有活力', img:'assets/marshall.png', emoji:'🐕' },
+  rocky:  { name:'灰灰', desc:'汪汪队回收犬，聪明又环保', img:'assets/rocky.png', emoji:'🐶' },
+  rubble: { name:'小砾', desc:'汪汪队飞行犬，梦想飞向天空', img:'assets/rubble.png', emoji:'🐕' },
+  zuma:   { name:'路马', desc:'汪汪队水上救援犬，沉着冷静', img:'assets/zuma.png', emoji:'🐶' },
+  skye:   { name:'天天', desc:'汪汪队消防犬，勇敢有活力', img:'assets/skye.png', emoji:'🐕' },
+  lili:   { name:'蓝兔', desc:'虹猫蓝兔七侠之一，玉蟾宫宫主', img:'assets/lantu.png', emoji:'🐰' },
+  hongmao:{ name:'虹猫', desc:'虹猫蓝兔七侠之首，白衣少侠', img:'assets/hongmao.png', emoji:'🐱' },
+  shali:  { name:'莎丽', desc:'紫云剑客，剑法灵动', img:'assets/shali.png', emoji:'🦊' },
+  doudou: { name:'逗逗', desc:'雨花剑客，医术高明', img:'assets/doudou.png', emoji:'🐶' },
+  daya:   { name:'大奔', desc:'混世魔王，豪爽仗义', img:'assets/daben.png', emoji:'🐻' },
+  tiaotiao:{ name:'跳跳', desc:'青光剑客，机智果敢', img:'assets/tiaotiao.png', emoji:'🐒' },
+  dada:   { name:'达达', desc:'旋风剑客，憨厚沉稳', img:'assets/dada.png', emoji:'🐮' }
 };
-const DEFAULT_PET = { species:'tiga', name:'迪迦奥特曼', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+const DEFAULT_PET = { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
 
 /* ==================== 农场配置 ==================== */
 // 土地类型：0 普通土 / 1 红土 / 2 黑土，产量加成与升级费用
@@ -243,9 +254,14 @@ function ensureFarm(u){
 }
 function expNeed(level){ return level*20; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+function petInfo(pet){ return PETS[pet.species]||PETS.chase; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
+function petEmoji(pet){
+  const p=petInfo(pet);
+  const st=stageIndex(pet.level);
+  const fallback=escapeHtml(p.emoji||'🐾');
+  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span class=\\'pet-emoji-fallback\\'>${fallback}</span>'">`;
+}
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -320,7 +336,7 @@ function enterApp(){
   document.getElementById('sideName').textContent=currentUsername();
   document.getElementById('sideAva').innerHTML=u.pet?petEmoji(u.pet):'🐣';
   if(!u.pet.species||!PETS[u.pet.species]){
-    u.pet.species='tiga'; u.pet.name=PETS.tiga.name; commit(u);
+    u.pet.species='chase'; u.pet.name=PETS.chase.name; commit(u);
     currentView='pets';
   }
   render();
@@ -397,7 +413,7 @@ function renderPets(main,u){
     <div class="pet-grid">
       ${Object.entries(PETS).map(([key,pet])=>`
         <div class="pet-option ${cur===key?'selected':''}" onclick="choosePet('${key}')">
-          <div class="em"><img class="pet-img" src="${pet.img}" alt="${pet.name}"></div>
+          <div class="em"><img class="pet-img" src="${pet.img}" alt="${pet.name}" onerror="this.outerHTML='<span class=\\'pet-emoji-fallback\\'>${pet.emoji||'🐾'}</span>'"></div>
           <div class="pname">${pet.name}</div>
           <div class="desc">${pet.desc}</div>
           <div class="muted" style="margin-top:8px">进化：基础 → 觉醒 → 闪光</div>
