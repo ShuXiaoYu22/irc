@@ -91,19 +91,51 @@ const LS_USERS='pet_users_v1', LS_SESSION='pet_session_v1';
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS))||{} }catch(e){ return {} } }
 function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
 function currentUsername(){ return localStorage.getItem(LS_SESSION) }
-function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
-function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
+function me(){
+  const u=currentUsername();
+  if(!u) return null;
+  const users=loadUsers();
+  if(!users[u]) return null;
+  users[u].pet = normalizePet(users[u].pet);
+  saveUsers(users);
+  return users[u];
+}
+function commit(u){ const users=loadUsers(); u.pet=normalizePet(u.pet); users[currentUsername()]=u; saveUsers(users); }
 
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
+  chase:  { name:'阿奇', desc:'汪汪队警犬，勇敢可靠', img:'assets/chase.png', emoji:'🐶' },
+  marshall:{ name:'毛毛', desc:'汪汪队工程犬，热情有活力', img:'assets/marshall.png', emoji:'🐕' },
+  rocky:  { name:'灰灰', desc:'汪汪队回收犬，聪明又环保', img:'assets/rocky.png', emoji:'🐶' },
+  rubble: { name:'小砾', desc:'汪汪队飞行犬，梦想飞向天空', img:'assets/rubble.png', emoji:'🐕' },
+  zuma:   { name:'路马', desc:'汪汪队水上救援犬，沉着冷静', img:'assets/zuma.png', emoji:'🐶' },
+  skye:   { name:'天天', desc:'汪汪队消防犬，勇敢有活力', img:'assets/skye.png', emoji:'🐕' },
+  lili:   { name:'蓝兔', desc:'虹猫蓝兔七侠之一，玉蟾宫宫主', img:'assets/lantu.png', emoji:'🐰' },
+  hongmao:{ name:'虹猫', desc:'虹猫蓝兔七侠之首，白衣少侠', img:'assets/hongmao.png', emoji:'🐱' },
+  shali:  { name:'莎丽', desc:'紫云剑客，剑法灵动', img:'assets/shali.png', emoji:'🦊' },
+  doudou: { name:'逗逗', desc:'雨花剑客，医术高明', img:'assets/doudou.png', emoji:'🐶' },
+  daya:   { name:'大奔', desc:'混世魔王，豪爽仗义', img:'assets/daben.png', emoji:'🐻' },
+  tiaotiao:{ name:'跳跳', desc:'青光剑客，机智果敢', img:'assets/tiaotiao.png', emoji:'🐒' },
+  dada:   { name:'达达', desc:'旋风剑客，憨厚沉稳', img:'assets/dada.png', emoji:'🐮' }
+};
+const PET_MIGRATION = {
+  tiga:'chase', zero:'chase', zeta:'chase', ginga:'chase'
 };
 function expNeed(level){ return level*20; }
-function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+function normalizePet(pet){
+  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+  if(PET_MIGRATION[pet.species]) pet.species = PET_MIGRATION[pet.species];
+  if(!PETS[pet.species]) pet.species = 'chase';
+  const p = PETS[pet.species];
+  pet.name = p.name;
+  return pet;
+}
+function petInfo(pet){ return PETS[pet.species]||PETS.chase; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
+function petEmoji(pet){
+  const p=petInfo(pet);
+  const st=stageIndex(pet.level);
+  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span>${escapeHtml(p.emoji||'🐾')}</span>'">`;
+}
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 let toastTimer;
