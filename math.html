@@ -37,7 +37,10 @@
   .main{flex:1;min-width:0}
   .quiz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .chip{background:#eef2ff;color:var(--primary-dark);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700}
-  .quiz-q{font-size:26px;font-weight:800;text-align:center;margin:26px 0}
+  .category-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .cat-btn{background:#eef2ff;color:var(--primary-dark);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+  .cat-btn.active{background:var(--primary);color:#fff}
+  .quiz-q{font-size:26px;font-weight:800;text-align:center;margin:26px 0;line-height:1.55}
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
   .opt{background:#f6f8ff;border:2px solid transparent;border-radius:18px;padding:20px;font-size:19px;font-weight:700;transition:.15s}
   .opt:hover{border-color:var(--primary);background:#eef2ff}
@@ -75,6 +78,9 @@
         <div class="title">🔢 数学练习</div>
         <div class="chip" id="statusChip">🪙 0 金币 · Lv.1</div>
       </div>
+
+      <div class="category-bar" id="categoryBar"></div>
+
       <div class="card" id="quizCard"></div>
     </main>
   </div>
@@ -90,15 +96,28 @@ function me(){ const u=currentUsername(); return u ? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
 const PETS = {
-  tiga:  { name:'迪迦奥特曼', desc:'复合型光之巨人', img:'assets/tiga.png' },
-  zero:  { name:'赛罗奥特曼', desc:'最强的年轻战士', img:'assets/zero.png' },
-  zeta:  { name:'泽塔奥特曼', desc:'热血勇敢的勇者', img:'assets/zeta.png' },
-  ginga:{ name:'银河奥特曼', desc:'来自未来的光', img:'assets/ginga.png' }
+  chase:  { name:'阿奇', desc:'汪汪队警犬，勇敢可靠', img:'assets/chase.png' },
+  marshall:{ name:'毛毛', desc:'汪汪队工程犬，热情有活力', img:'assets/marshall.png' },
+  rocky:  { name:'灰灰', desc:'汪汪队回收犬，聪明又环保', img:'assets/rocky.png' },
+  rubble: { name:'小砾', desc:'汪汪队飞行犬，梦想飞向天空', img:'assets/rubble.png' },
+  zuma:   { name:'路马', desc:'汪汪队水上救援犬，沉着冷静', img:'assets/zuma.png' },
+  skye:   { name:'天天', desc:'汪汪队消防犬，勇敢有活力', img:'assets/skye.png' },
+  lili:   { name:'蓝兔', desc:'虹猫蓝兔七侠之一，玉蟾宫宫主', img:'assets/lantu.png' },
+  hongmao:{ name:'虹猫', desc:'虹猫蓝兔七侠之首，白衣少侠', img:'assets/hongmao.png' },
+  shali:  { name:'莎丽', desc:'紫云剑客，剑法灵动', img:'assets/shali.png' },
+  doudou: { name:'逗逗', desc:'雨花剑客，医术高明', img:'assets/doudou.png' },
+  daya:   { name:'大奔', desc:'混世魔王，豪爽仗义', img:'assets/daben.png' },
+  tiaotiao:{ name:'跳跳', desc:'青光剑客，机智果敢', img:'assets/tiaotiao.png' },
+  dada:   { name:'达达', desc:'旋风剑客，憨厚沉稳', img:'assets/dada.png' }
 };
 function expNeed(level){ return level*20; }
-function petInfo(pet){ return PETS[pet.species]||PETS.tiga; }
+function petInfo(pet){ return PETS[pet.species]||PETS.chase; }
 function stageIndex(level){ return level>=5?2:level>=3?1:0; }
-function petEmoji(pet){ const p=petInfo(pet); const st=stageIndex(pet.level); return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}">`; }
+function petEmoji(pet){
+  const p=petInfo(pet);
+  const st=stageIndex(pet.level);
+  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span>🐾</span>'">`;
+}
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 let toastTimer;
@@ -113,114 +132,446 @@ function logout(){ localStorage.removeItem(LS_SESSION); location.href='index.htm
 if(!currentUsername()||!me()){ location.href='index.html'; }
 
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr){ return arr[rand(0,arr.length-1)]; }
 function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
 
-// 生成选项，区分数字题和文字题
+const CATEGORIES = [
+  { key:'all', name:'综合练习' },
+  { key:'mixed100', name:'100以内混合运算' },
+  { key:'carry20', name:'20以内进位' },
+  { key:'subtract20', name:'20以内退位' },
+  { key:'addSub100', name:'100以内加减' },
+  { key:'olympiad', name:'奥数思维' },
+  { key:'number', name:'数的认识' },
+  { key:'shapes', name:'认识图形' },
+  { key:'clock', name:'钟表' },
+  { key:'money', name:'人民币' },
+  { key:'word', name:'应用题' }
+];
+
+let currentCategory = 'all';
+
 function makeChoiceList(answer, pool){
   const opts = new Set([answer]);
-  while(opts.size < 4 && pool.length > 0){
-    const pick = pool[rand(0, pool.length - 1)];
-    if(pick !== answer) opts.add(pick);
+  let guard = 0;
+  while(opts.size < 4 && guard < 200){
+    const value = pick(pool);
+    if(value !== answer) opts.add(value);
+    guard++;
+  }
+  while(opts.size < 4){
+    opts.add(answer + opts.size + rand(1,5));
   }
   return shuffle([...opts]);
 }
 
-function makeMath(){
-  const type = rand(0,5);
-  let qText, ans, optList;
+function makeMixed100(){
+  const type=rand(0,5);
+  let q, ans, pool;
 
-  // 类型 0：数的组成（人教版一年级）
-  if(type === 0){
-    const ten = rand(1,9);
-    const one = rand(0,9);
-    ans = String(ten * 10 + one);
-    qText = `${ten} 个十和 ${one} 个一合起来是多少？`;
-    optList = [ans, String(ten*10+one+5), String(ten*10+one-3), String(one*10+ten)];
-  }
-  // 类型 1：100 以内加减（适合一年级）
-  else if(type === 1){
-    if(rand(0,1) === 0){
-      const a = rand(1,90);
-      const b = rand(1,100-a);
-      ans = String(a + b);
-      qText = `${a} ＋ ${b} = ?`;
-    }else{
-      const a = rand(5,99);
-      const b = rand(1,a-1);
-      ans = String(a - b);
-      qText = `${a} － ${b} = ?`;
-    }
-    optList = [ans, String(Number(ans)+4), String(Number(ans)-2), String(Number(ans)+7)];
-  }
-  // 类型 2：人民币（元角）
-  else if(type === 2){
-    const yuan = rand(1,5);
-    const jiao = rand(1,8);
-    if(rand(0,1) === 0){
-      qText = `${yuan} 元 + ${jiao} 角 = ？`;
-      ans = `${yuan}元${jiao}角`;
-      optList = [`${yuan}元${jiao}角`, `${jiao}元${yuan}角`, `${yuan+jiao}元`, `${yuan}元`];
-    }else{
-      qText = `一支铅笔 5 角，一块橡皮 3 角，一共几角？`;
-      ans = "8角";
-      optList = ["8角","7角","9角","1元"];
-    }
-  }
-  // 类型 3：比大小
-  else if(type === 3){
-    const n1 = rand(10,99);
-    const n2 = rand(10,99);
-    qText = `${n1} 和 ${n2}，哪个数更大？`;
-    ans = String(Math.max(n1,n2));
-    optList = [String(n1), String(n2), String(n1+2), String(n2-1)];
-  }
-  // 类型 4：钟表（整点、半点）
-  else if(type === 4){
-    const h = rand(1,12);
-    const half = rand(0,1);
-    if(half){
-      ans = `${h}时30分`;
-      qText = `时针在 ${h} 和 ${h+1} 中间，分针指向 6，是几时几分？`;
-      optList = [`${h}时30分`, `${h}时`, `${h+1}时`, `${h-1||12}时30分`];
-    }else{
-      ans = `${h}时`;
-      qText = `分针指向 12，时针指向 ${h}，是几时？`;
-      optList = [`${h}时`, `${h}时30分`, `${h+1}时`, `${h===12?11:h-1}时`];
-    }
-  }
-  // 类型 5：应用题
-  else{
-    const addOrSub = rand(0,1);
-    if(addOrSub === 0){
-      const a = rand(3,30);
-      const b = rand(3,30);
-      ans = String(a + b);
-      const scenes = [
-        "草地上有{{a}}只兔子，又来了{{b}}只，一共有几只？",
-        "小红有{{a}}本故事书，妈妈再给她{{b}}本，一共有多少本？"
-      ];
-      let s = scenes[rand(0, scenes.length - 1)];
-      qText = s.replaceAll("{{a}}", a).replaceAll("{{b}}", b);
-      optList = [ans, String(a+b+3), String(a+b-2), String(a+b+5)];
-    }else{
-      const a = rand(8,40);
-      const b = rand(1,a-1);
-      ans = String(a - b);
-      const scenes = [
-        "一共有{{a}}个橘子，吃掉{{b}}个，还剩几个？",
-        "停车场有{{a}}辆小车，开走{{b}}辆，还剩几辆？"
-      ];
-      let s = scenes[rand(0, scenes.length - 1)];
-      qText = s.replaceAll("{{a}}", a).replaceAll("{{b}}", b);
-      optList = [ans, String(a-b+2), String(a-b-1), String(a-b+4)];
-    }
+  if(type===0){
+    const a=rand(10,60), b=rand(5,30), c=rand(1,Math.min(20,a+b-1));
+    ans=a+b-c;
+    q=`${a} ＋ ${b} － ${c} = ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
+  }else if(type===1){
+    const a=rand(20,80), b=rand(5,a-1), c=rand(1,20);
+    ans=a-b+c;
+    q=`${a} － ${b} ＋ ${c} = ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
+  }else if(type===2){
+    const a=rand(20,70), b=rand(5,25), c=rand(5,25);
+    ans=a-(b+c);
+    q=`${a} －（${b} ＋ ${c}）= ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
+  }else if(type===3){
+    const a=rand(10,40), b=rand(10,40), c=rand(1,Math.min(20,a+b-1));
+    ans=a+b-c;
+    q=`${a} ＋ ${b} － ${c} = ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
+  }else if(type===4){
+    const a=rand(30,90), b=rand(10,30), c=rand(1,Math.min(20,a-b-1));
+    ans=a-b-c;
+    q=`${a} － ${b} － ${c} = ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
+  }else{
+    const a=rand(10,50), b=rand(10,40), c=rand(5,20);
+    ans=a+(b-c);
+    q=`${a} ＋（${b} － ${c}）= ?`;
+    pool=[ans+1,ans-1,ans+2,ans-2,ans+10];
   }
 
+  return { q, ans:String(ans), options:makeChoiceList(String(ans),pool) };
+}
+
+function makeOlympiad(){
+  const type=rand(0,7);
+
+  if(type===0){
+    const start=rand(1,10), step=rand(2,5), count=5;
+    const arr=Array.from({length:count},(_,i)=>start+i*step);
+    const ans=String(arr[count-1]+step);
+    return {
+      q:`找规律填数：${arr.join('、')}、（ ）`,
+      ans,
+      options:makeChoiceList(ans,[String(arr[count-1]+step+1),String(arr[count-1]+step-1),String(arr[count-1]+step+2)])
+    };
+  }
+
+  if(type===1){
+    const n=rand(3,9);
+    const ans=String(n-1);
+    return {
+      q:`把 ${n} 根绳子接成一根长绳，一共要打几个结？`,
+      ans,
+      options:makeChoiceList(ans,[String(n),String(n+1),String(n-2)])
+    };
+  }
+
+  if(type===2){
+    const n=rand(3,8);
+    const ans=String(n+1);
+    return {
+      q:`一排小朋友排队，小明前面有 ${n} 人，后面有 ${n} 人。这一排一共有多少人？`,
+      ans,
+      options:makeChoiceList(ans,[String(n*2),String(n*2+2),String(n*2-1)])
+    };
+  }
+
+  if(type===3){
+    let a=rand(2,9), b=rand(2,9);
+    if(a===b) b=a+rand(1,3);
+    if((a+b)%2!==0) b=b+1;
+    const give=Math.abs(a-b)/2;
+    return {
+      q:`小明有 ${a} 颗糖，小红有 ${b} 颗糖。小明给小红几颗后，两人的糖一样多？`,
+      ans:String(give),
+      options:makeChoiceList(String(give),[String(Math.abs(a-b)),String(give+1),String(give-1)])
+    };
+  }
+
+  if(type===4){
+    const total=rand(10,30), difference=rand(2,8);
+    const big=(total+difference)/2;
+    const small=(total-difference)/2;
+    if(!Number.isInteger(big)||!Number.isInteger(small)) return makeOlympiad();
+    const askBig=Math.random()<0.5;
+    const ans=String(askBig?big:small);
+    return {
+      q:`两个数的和是 ${total}，差是 ${difference}。${askBig?'较大的数':'较小的数'}是多少？`,
+      ans,
+      options:makeChoiceList(ans,[String(big),String(small),String(total-difference)])
+    };
+  }
+
+  if(type===5){
+    const age=rand(6,10), gap=rand(2,6), years=rand(2,5);
+    const ans=String(gap);
+    return {
+      q:`今年哥哥 ${age+gap} 岁，弟弟 ${age} 岁。${years} 年后，哥哥比弟弟大几岁？`,
+      ans,
+      options:makeChoiceList(ans,[String(gap+years),String(gap-years),String(gap+1)])
+    };
+  }
+
+  if(type===6){
+    const a=rand(2,9), b=rand(2,9);
+    const ans=String((a-1)*b);
+    return {
+      q:`一根木头锯成 ${a} 段，每锯一次要 ${b} 分钟。一共需要多少分钟？`,
+      ans,
+      options:makeChoiceList(ans,[String(a*b),String((a+1)*b),String((a-1)*b+b)])
+    };
+  }
+
+  const n=rand(3,8);
+  const ans=String(n*2);
   return {
-    q: qText,
-    ans: ans,
-    options: makeChoiceList(ans, optList)
+    q:`把 ${n} 个苹果分给两个人，每人至少 1 个，一共有多少种不同的分法？`,
+    ans,
+    options:makeChoiceList(ans,[String(n),String(n+1),String(n-1)])
   };
+}
+
+function makeCarry20(){
+  let a=rand(2,9), b=rand(11-a,9);
+  if(a>b)[a,b]=[b,a];
+  const ans=String(a+b);
+  return { q:`${a} ＋ ${b} = ?`, ans, options:makeChoiceList(ans,[a+b+1,a+b-1,a+b+2,a+b-2]) };
+}
+
+function makeSubtract20(){
+  const a=rand(11,18), b=rand(a-9,9);
+  const ans=String(a-b);
+  return { q:`${a} － ${b} = ?`, ans, options:makeChoiceList(ans,[a-b+1,a-b-1,a-b+2,a-b-2]) };
+}
+
+function makeAddSub100(){
+  const type=rand(0,4);
+  let q, ans, pool;
+  if(type===0){
+    const a=rand(1,9)*10, b=rand(1,9)*10;
+    ans=String(a+b); q=`${a} ＋ ${b} = ?`; pool=[a+b+10,a+b-10,a+b+1,a+b-1];
+  }else if(type===1){
+    const a=rand(11,89), b=rand(1,9);
+    ans=String(a+b); q=`${a} ＋ ${b} = ?`; pool=[a+b+1,a+b-1,a+b+10,a+b-10];
+  }else if(type===2){
+    const a=rand(11,89), b=rand(1,9)*10;
+    ans=String(a+b); q=`${a} ＋ ${b} = ?`; pool=[a+b+10,a+b-10,a+b+1,a+b-1];
+  }else if(type===3){
+    const a=rand(11,99), b=rand(1,9);
+    ans=String(a-b); q=`${a} － ${b} = ?`; pool=[a-b+1,a-b-1,a-b+10,a-b-10];
+  }else{
+    const a=rand(21,99), b=rand(1,Math.floor(a/10))*10;
+    ans=String(a-b); q=`${a} － ${b} = ?`; pool=[a-b+10,a-b-10,a-b+1,a-b-1];
+  }
+  return { q, ans, options:makeChoiceList(ans,pool) };
+}
+
+function makeNumber(){
+  const type=rand(0,3);
+  if(type===0){
+    const ten=rand(1,9), one=rand(0,9);
+    const ans=String(ten*10+one);
+    return {
+      q:`${ten} 个十和 ${one} 个一合起来是多少？`,
+      ans,
+      options:makeChoiceList(ans,[String(ten*10+one+5),String(ten*10+one-3),String(one*10+ten)])
+    };
+  }
+  if(type===1){
+    const n=rand(10,99);
+    const tens=Math.floor(n/10), ones=n%10;
+    const ans=`${tens}个十和${ones}个一`;
+    return {
+      q:`${n} 里面有几个十和几个一？`,
+      ans,
+      options:makeChoiceList(ans,[`${ones}个十和${tens}个一`,`${tens}个十和${ones+1}个一`,`${tens+1}个十和${ones}个一`])
+    };
+  }
+  if(type===2){
+    const a=rand(10,99), b=rand(10,99);
+    const ans=String(Math.max(a,b));
+    return {
+      q:`${a} 和 ${b}，哪个数更大？`,
+      ans,
+      options:makeChoiceList(ans,[String(Math.min(a,b)),String(a+2),String(b-1)])
+    };
+  }
+  const n=rand(11,99);
+  const ans=String(n+1);
+  return {
+    q:`${n} 后面的一个数是多少？`,
+    ans,
+    options:makeChoiceList(ans,[String(n-1),String(n+2),String(n+10)])
+  };
+}
+
+function makeShapes(){
+  const type=rand(0,4);
+  if(type===0){
+    const shapes=[
+      {name:'长方体',feature:'长长方方的，有平平的面，不容易滚动。'},
+      {name:'正方体',feature:'四四方方的，六个面都是一样大的正方形。'},
+      {name:'圆柱',feature:'上下两个面是一样大的圆，放倒后容易滚动。'},
+      {name:'球',feature:'圆圆的，没有平平的面，可以向各个方向滚动。'}
+    ];
+    const item=pick(shapes);
+    return {
+      q:`下面哪种图形${item.feature}`,
+      ans:item.name,
+      options:shuffle(shapes.map(s=>s.name))
+    };
+  }
+  if(type===1){
+    const shapes=[
+      {name:'长方形',feature:'有四条直直的边，相对的两条边一样长。'},
+      {name:'正方形',feature:'有四条直直的边，四条边一样长。'},
+      {name:'三角形',feature:'有三条直直的边。'},
+      {name:'圆',feature:'由一条曲线围成，没有直直的边。'},
+      {name:'平行四边形',feature:'有四条直直的边，两组对边分别平行。'}
+    ];
+    const item=pick(shapes);
+    return {
+      q:`下面哪种图形${item.feature}`,
+      ans:item.name,
+      options:shuffle(shapes.map(s=>s.name))
+    };
+  }
+  if(type===2){
+    const objects=[
+      {object:'魔方',shape:'正方体'},
+      {object:'文具盒',shape:'长方体'},
+      {object:'牙膏盒',shape:'长方体'},
+      {object:'易拉罐',shape:'圆柱'},
+      {object:'茶叶罐',shape:'圆柱'},
+      {object:'篮球',shape:'球'},
+      {object:'乒乓球',shape:'球'},
+      {object:'课本封面',shape:'长方形'},
+      {object:'手帕',shape:'正方形'},
+      {object:'红领巾',shape:'三角形'},
+      {object:'硬币',shape:'圆'},
+      {object:'伸缩衣架',shape:'平行四边形'}
+    ];
+    const item=pick(objects);
+    return {
+      q:`${item.object}的形状最接近哪一种？`,
+      ans:item.shape,
+      options:shuffle([...new Set(objects.map(s=>s.shape))])
+    };
+  }
+  if(type===3){
+    const total=rand(3,12);
+    const hidden=rand(1,Math.min(4,total-1));
+    const visible=total-hidden;
+    const ans=String(total);
+    return {
+      q:`能看见 ${visible} 个小正方体，还有 ${hidden} 个被挡住。一共有多少个小正方体？`,
+      ans,
+      options:makeChoiceList(ans,[String(total+1),String(total-1),String(total+2)])
+    };
+  }
+  const a=rand(2,8), b=rand(2,8);
+  const ans=String(a+b);
+  return {
+    q:`用 ${a} 个相同的三角形拼成一个大图形，再增加 ${b} 个，一共是多少个三角形？`,
+    ans,
+    options:makeChoiceList(ans,[String(a+b+1),String(a+b-1),String(a+b+2)])
+  };
+}
+
+function makeClock(){
+  const h=rand(1,12);
+  const next=h===12?1:h+1;
+  if(Math.random()<0.5){
+    const ans=`${h}时`;
+    return {
+      q:`分针指向 12，时针指向 ${h}，是几时？`,
+      ans,
+      options:shuffle([ans,`${h}时30分`,`${next}时`,`${h===1?12:h-1}时`])
+    };
+  }
+  const ans=`${h}时30分`;
+  return {
+    q:`分针指向 6，时针在 ${h} 和 ${next} 之间，是几时几分？`,
+    ans,
+    options:shuffle([ans,`${h}时`,`${next}时`,`${next}时30分`])
+  };
+}
+
+function makeMoney(){
+  const type=rand(0,3);
+  if(type===0){
+    const yuan=rand(1,5), jiao=rand(1,9);
+    const ans=`${yuan}元${jiao}角`;
+    return {
+      q:`${yuan} 元 + ${jiao} 角 = ？`,
+      ans,
+      options:shuffle([ans,`${jiao}元${yuan}角`,`${yuan+jiao}元`,`${yuan}元`])
+    };
+  }
+  if(type===1){
+    const a=rand(1,9), b=rand(1,9);
+    const ans=`${a+b}角`;
+    return {
+      q:`一支铅笔 ${a} 角，一块橡皮 ${b} 角，一共多少角？`,
+      ans,
+      options:shuffle([ans,`${a+b+1}角`,`${a+b-1}角`,`${a+b+10}角`])
+    };
+  }
+  if(type===2){
+    const yuan=rand(2,9);
+    const ans=`${yuan*10}角`;
+    return {
+      q:`${yuan} 元 = 多少角？`,
+      ans,
+      options:shuffle([ans,`${yuan}角`,`${yuan+10}角`,`${yuan-10}角`])
+    };
+  }
+  const price=rand(3,9);
+  const pay=10;
+  const ans=`${pay-price}元`;
+  return {
+    q:`一个本子 ${price} 元，付给售货员 10 元，应找回多少元？`,
+    ans,
+    options:shuffle([ans,`${10+price}元`,`${price}元`,`${10-price+1}元`])
+  };
+}
+
+function makeWord(){
+  const type=rand(0,5);
+  if(type===0){
+    const a=rand(3,15), b=rand(1,a-1);
+    const ans=String(a-b);
+    return {
+      q:`原来有 ${a} 个苹果，吃掉 ${b} 个，还剩多少个？`,
+      ans,
+      options:makeChoiceList(ans,[String(a-b+1),String(a-b-1),String(a-b+2)])
+    };
+  }
+  if(type===1){
+    const a=rand(2,12), b=rand(2,12);
+    const ans=String(a+b);
+    return {
+      q:`小明有 ${a} 支铅笔，妈妈又给他买了 ${b} 支，现在一共有多少支？`,
+      ans,
+      options:makeChoiceList(ans,[String(a+b+1),String(a+b-1),String(a+b+2)])
+    };
+  }
+  if(type===2){
+    const a=rand(5,20), b=rand(1,a-1);
+    const ans=String(a-b);
+    return {
+      q:`草地上有 ${a} 只小兔，走了 ${b} 只，还剩多少只？`,
+      ans,
+      options:makeChoiceList(ans,[String(a-b+1),String(a-b-1),String(a-b+2)])
+    };
+  }
+  if(type===3){
+    const a=rand(10,50), b=rand(1,a-1);
+    const ans=String(a-b);
+    return {
+      q:`小红有 ${a} 颗糖，小丽有 ${b} 颗糖。小红比小丽多多少颗？`,
+      ans,
+      options:makeChoiceList(ans,[String(a-b+1),String(a-b-1),String(a-b+2)])
+    };
+  }
+  if(type===4){
+    const a=rand(5,30), b=rand(1,20);
+    const ans=String(a+b);
+    return {
+      q:`一班有 ${a} 人，二班比一班多 ${b} 人，二班有多少人？`,
+      ans,
+      options:makeChoiceList(ans,[String(a+b+1),String(a+b-1),String(a+b+2)])
+    };
+  }
+  const a=rand(20,80), b=rand(1,15), c=rand(1,15);
+  const ans=String(a-b-c);
+  return {
+    q:`商店原来有 ${a} 个气球，上午卖出 ${b} 个，下午卖出 ${c} 个，还剩多少个？`,
+    ans,
+    options:makeChoiceList(ans,[String(a-b-c+1),String(a-b-c-1),String(a-b-c+2)])
+  };
+}
+
+function makeQuestion(){
+  let key=currentCategory;
+  if(key==='all'){
+    key=pick(['mixed100','carry20','subtract20','addSub100','olympiad','number','shapes','clock','money','word']);
+  }
+  const makers={
+    mixed100:makeMixed100,
+    carry20:makeCarry20,
+    subtract20:makeSubtract20,
+    addSub100:makeAddSub100,
+    olympiad:makeOlympiad,
+    number:makeNumber,
+    shapes:makeShapes,
+    clock:makeClock,
+    money:makeMoney,
+    word:makeWord
+  };
+  return makers[key]();
 }
 
 let quiz={ question:null, locked:false, streak:0 };
@@ -231,12 +582,32 @@ function refreshHeader(){
   document.getElementById('sideAva').innerHTML=petEmoji(u.pet);
   document.getElementById('statusChip').textContent=`🪙 ${u.pet.coins} 金币 · Lv.${u.pet.level}`;
 }
-function nextQuestion(){ quiz.question=makeMath(); quiz.locked=false; drawQuestion(); }
+
+function renderCategories(){
+  const bar=document.getElementById('categoryBar');
+  bar.innerHTML=CATEGORIES.map(item=>`
+    <button class="cat-btn ${item.key===currentCategory?'active':''}" onclick="setCategory('${item.key}')">${item.name}</button>
+  `).join('');
+}
+
+function setCategory(key){
+  currentCategory=key;
+  quiz.streak=0;
+  renderCategories();
+  nextQuestion();
+}
+
+function nextQuestion(){
+  quiz.question=makeQuestion();
+  quiz.locked=false;
+  drawQuestion();
+}
+
 function drawQuestion(){
   const card=document.getElementById('quizCard');
   const q=quiz.question;
   card.innerHTML=`
-    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-q">${escapeHtml(q.q)}</div>
     <div class="opt-grid">
       ${q.options.map(o=>`<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${escapeHtml(o)}</button>`).join('')}
     </div>
@@ -245,22 +616,34 @@ function drawQuestion(){
       <button class="btn ghost sm" onclick="nextQuestion()">跳过一题 ➡️</button>
     </div>`;
 }
+
 function answer(btn,val){
   if(quiz.locked) return;
   quiz.locked=true;
   const q=quiz.question, u=me(), fb=document.getElementById('qFeedback');
-  document.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; if(o.dataset.opt===q.ans) o.classList.add('correct'); });
+  document.querySelectorAll('.opt').forEach(o=>{
+    o.disabled=true;
+    if(o.dataset.opt===q.ans) o.classList.add('correct');
+  });
+
   if(val===q.ans){
     quiz.streak++;
     const bonus=quiz.streak>=3?5:0;
     const expGain=10+bonus, coinGain=5+bonus;
-    u.pet.correct++; u.pet.total++;
-    u.pet.exp+=expGain; u.pet.coins+=coinGain;
+    u.pet.correct++;
+    u.pet.total++;
+    u.pet.exp+=expGain;
+    u.pet.coins+=coinGain;
     u.pet.mood=Math.min(100,u.pet.mood+6);
     fb.className='quiz-feedback good';
     fb.textContent=`🎉 答对啦！+${expGain} 经验 · +${coinGain} 金币`;
+
     let leveled=false;
-    while(u.pet.exp>=expNeed(u.pet.level)){ u.pet.exp-=expNeed(u.pet.level); u.pet.level++; leveled=true; }
+    while(u.pet.exp>=expNeed(u.pet.level)){
+      u.pet.exp-=expNeed(u.pet.level);
+      u.pet.level++;
+      leveled=true;
+    }
     if(leveled) setTimeout(()=>toast(`🎊 ${u.pet.name} 升到 Lv.${u.pet.level}，进化啦！`),400);
   }else{
     quiz.streak=0;
@@ -270,13 +653,15 @@ function answer(btn,val){
     fb.className='quiz-feedback bad';
     fb.textContent=`😢 再想想，正确答案是 ${q.ans}`;
   }
-  commit(u); refreshHeader();
+
+  commit(u);
+  refreshHeader();
   setTimeout(nextQuestion,1100);
 }
 
+renderCategories();
 refreshHeader();
 nextQuestion();
-
 </script>
 </body>
 </html>
