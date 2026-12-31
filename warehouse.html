@@ -313,18 +313,35 @@ function renderBag(){
     {key:"waterBottle",name:"💧浇水壶"},
     {key:"harvestGloves",name:"🧤丰收手套"}
   ];
+
   let html = "";
+
   list.forEach(it=>{
-    const count = Number.isFinite(Number(bag[it.key])) && Number(bag[it.key]) >= 0
+    const count = Number.isFinite(Number(bag[it.key])) && Number(bag[it.key]) > 0
       ? Math.floor(Number(bag[it.key]))
       : 0;
+
+    // 数量为 0、null、undefined 或无效数字时，不显示
+    if(count <= 0) return;
+
     html += `
     <div class="item-row">
       <div class="item-name">${it.name} × ${count}</div>
-      <button class="btn" onclick="useItem('${it.key}')" ${count<=0?"disabled":""}>使用</button>
+      <button class="btn" onclick="useItem('${it.key}')">使用</button>
     </div>
-    `
-  })
+    `;
+  });
+
+  if(!html){
+    html = `
+      <div style="text-align:center;padding:60px 20px;color:#8a92b2;">
+        <div style="font-size:52px;margin-bottom:12px;">🎁</div>
+        <div style="font-size:18px;font-weight:700;color:#2b3350;">仓库还是空的</div>
+        <div style="margin-top:8px;font-size:14px;">去幸运大转盘或答题获得道具吧～</div>
+      </div>
+    `;
+  }
+
   box.innerHTML = html;
 }
 
