@@ -75,6 +75,7 @@ function me(){ const u=currentUsername(); return u? loadUsers()[u] : null }
 function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUsers(users); }
 
 const DEFAULT_BAG = {
+  dogFood:0, jerky:0, fruit:0,
   tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
   fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
 };
@@ -127,7 +128,6 @@ function cropMinutes(farm, cropId){
   const crops = farm.crops || [];
   const crop = crops.find(item => Number(item.id) === Number(cropId));
   if(crop && Number(crop.minutes) > 0) return Number(crop.minutes);
-  // 与 farm.html 的公式保持一致：2 + 等级 × 1.65 分钟
   return Math.round(2 + Number(cropId) * 1.65);
 }
 function remainingMs(plot, farm){
@@ -165,7 +165,6 @@ function useItem(type){
   }
 
   if (type === "tvFragment") {
-    const bag = getBag();
     if(bag.tvFragment < 10){
       toast("电视观影碎片不足 10 个，无法合成观影卡");
       return;
@@ -185,7 +184,6 @@ function useItem(type){
     renderBag();
     toast("✅ 已激活 10 分钟电视观影时长");
   } else if(type === "phoneFragment"){
-    const bag = getBag();
     if(bag.phoneFragment < 10){
       toast("手机碎片不足 10 个，无法合成手机时长卡");
       return;
@@ -213,6 +211,30 @@ function useItem(type){
     commit(u);
     renderBag();
     toast("✅ 宠物心情已回满");
+  } else if(type === "dogFood" || type === "jerky" || type === "fruit"){
+    const u = me();
+    if(!u) return;
+    const food = {
+      dogFood:{name:"狗粮", value:35},
+      jerky:{name:"肉干", value:60},
+      fruit:{name:"水果", value:25}
+    }[type];
+    const now = Date.now();
+    if(!Number.isFinite(Number(u.pet.hungerUpdatedAt))) u.pet.hungerUpdatedAt = now;
+    const elapsed = Math.max(0, now - Number(u.pet.hungerUpdatedAt));
+    const currentHunger = Number.isFinite(Number(u.pet.hunger)) ? Number(u.pet.hunger) : 20;
+    u.pet.hunger = Math.max(0, Math.min(100, currentHunger - elapsed * (100 / (6 * 60 * 60 * 1000))));
+    u.pet.hungerUpdatedAt = now;
+    if(u.pet.hunger >= 100){
+      toast("宠物现在已经吃饱啦");
+      return;
+    }
+    bag[type] -= 1;
+    saveBag(bag);
+    u.pet.hunger = Math.min(100, u.pet.hunger + food.value);
+    commit(u);
+    renderBag();
+    toast(`✅ 已喂${food.name}，饱食度 +${food.value}`);
   } else if(type === "fertilizer"){
     const farm = getFarmState();
     if(!farm || !farm.plots.some(plot => plot.cropId && remainingMs(plot, farm) > 0)){
@@ -274,11 +296,13 @@ function useItem(type){
   renderBag();
 }
 
-
 function renderBag(){
   const box = document.getElementById("bagBox");
   const bag = getBag();
   const list = [
+    {key:"dogFood",name:"🐶狗粮（饱食度+35）"},
+    {key:"jerky",name:"🥩肉干（饱食度+60）"},
+    {key:"fruit",name:"🍎水果（饱食度+25）"},
     {key:"tvFragment",name:"📺电视观影碎片（10个合成）"},
     {key:"tvTicket",name:"🎫10分钟观影卡"},
     {key:"phoneFragment",name:"📱手机碎片（10个合成）"},
@@ -321,7 +345,7 @@ const PETS = {
 };
 const PET_MIGRATION = { tiga:'chase', zero:'chase', zeta:'chase', ginga:'chase' };
 function normalizePet(pet){
-  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, hunger:20, hungerUpdatedAt:Date.now(), correct:0, total:0 };
   if(PET_MIGRATION[pet.species]) pet.species=PET_MIGRATION[pet.species];
   if(!PETS[pet.species]) pet.species='chase';
   pet.name=PETS[pet.species].name;
