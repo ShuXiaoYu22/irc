@@ -100,20 +100,31 @@ function commit(u){ const users=loadUsers(); users[currentUsername()]=u; saveUse
 function getBag(){
   try{
     const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
-    return all[currentUsername()] || {
-      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
-      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
-    };
+    return normalizeBag(all[currentUsername()]);
   }catch{
-    return {
-      tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
-      fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
-    };
+    return normalizeBag(null);
   }
+}
+const DEFAULT_BAG = {
+  dogFood:0, jerky:0, fruit:0,
+  tvFragment:0, tvTicket:0, phoneFragment:0, phoneTicket:0, moodCandy:0,
+  fertilizer:0, speedPotion:0, waterBottle:0, harvestGloves:0
+};
+function normalizeBag(bag){
+  const result = {...DEFAULT_BAG};
+  if(bag && typeof bag === 'object'){
+    Object.keys(DEFAULT_BAG).forEach(key=>{
+      const value = bag[key];
+      result[key] = Number.isFinite(Number(value)) && Number(value) >= 0
+        ? Math.floor(Number(value))
+        : 0;
+    });
+  }
+  return result;
 }
 function saveBag(bag){
   const all = JSON.parse(localStorage.getItem(LS_BAG)||'{}');
-  all[currentUsername()] = bag;
+  all[currentUsername()] = normalizeBag(bag);
   localStorage.setItem(LS_BAG, JSON.stringify(all));
 }
 function addItem(type, num=1){
@@ -139,7 +150,7 @@ const PETS = {
 };
 const PET_MIGRATION = { tiga:'chase', zero:'chase', zeta:'chase', ginga:'chase' };
 function normalizePet(pet){
-  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, correct:0, total:0 };
+  if(!pet) return { species:'chase', name:'阿奇', level:1, exp:0, coins:0, mood:80, hunger:20, hungerUpdatedAt:Date.now(), correct:0, total:0 };
   if(PET_MIGRATION[pet.species]) pet.species=PET_MIGRATION[pet.species];
   if(!PETS[pet.species]) pet.species='chase';
   pet.name=PETS[pet.species].name;
@@ -161,17 +172,20 @@ const centerY = 180;
 
 const prizeList = [
   { name: "🍀谢谢参与", color: "#fff1ee", weight: 7, type: "none" },
-  { name: "💰金币100", color: "#fff6cc", weight: 18, type: "coin", val: 100 },
-  { name: "📺电视碎片", color: "#e8deff", weight: 16, type: "tvFragment", count: 1 },
-  { name: "📱手机碎片", color: "#dcfce7", weight: 13, type: "phoneFragment", count: 1 },
-  { name: "🧪生长肥料", color: "#e0edff", weight: 12, type: "fertilizer", count: 1 },
-  { name: "💰金币300", color: "#ffe8f0", weight: 14, type: "coin", val: 300 },
-  { name: "💧浇水壶", color: "#d8f3ff", weight: 11, type: "waterBottle", count: 1 },
-  { name: "⚡加速药水", color: "#e7f8d8", weight: 10, type: "speedPotion", count: 1 },
-  { name: "💰金币500", color: "#fff0c2", weight: 10, type: "coin", val: 500 },
-  { name: "🧤丰收手套", color: "#fff2cc", weight: 8, type: "harvestGloves", count: 1 },
-  { name: "🍬心情糖果", color: "#f3e8ff", weight: 7, type: "moodCandy", count: 1 },
-  { name: "💰金币1000", color: "#ffe0b3", weight: 4, type: "coin", val: 1000 }
+  { name: "💰金币100", color: "#fff6cc", weight: 15, type: "coin", val: 100 },
+  { name: "🐶狗粮×2", color: "#ffe8d6", weight: 14, type: "dogFood", count: 2 },
+  { name: "📺电视碎片", color: "#e8deff", weight: 13, type: "tvFragment", count: 1 },
+  { name: "📱手机碎片", color: "#dcfce7", weight: 11, type: "phoneFragment", count: 1 },
+  { name: "🧪生长肥料", color: "#e0edff", weight: 10, type: "fertilizer", count: 1 },
+  { name: "🥩肉干×1", color: "#ffd9d9", weight: 9, type: "jerky", count: 1 },
+  { name: "💰金币300", color: "#ffe8f0", weight: 11, type: "coin", val: 300 },
+  { name: "💧浇水壶", color: "#d8f3ff", weight: 9, type: "waterBottle", count: 1 },
+  { name: "🍎水果×3", color: "#e8ffe8", weight: 10, type: "fruit", count: 3 },
+  { name: "⚡加速药水", color: "#e7f8d8", weight: 8, type: "speedPotion", count: 1 },
+  { name: "💰金币500", color: "#fff0c2", weight: 8, type: "coin", val: 500 },
+  { name: "🧤丰收手套", color: "#fff2cc", weight: 6, type: "harvestGloves", count: 1 },
+  { name: "🍬心情糖果", color: "#f3e8ff", weight: 6, type: "moodCandy", count: 1 },
+  { name: "💰金币1000", color: "#ffe0b3", weight: 3, type: "coin", val: 1000 }
 ];
 const sectorAngle = (Math.PI * 2) / prizeList.length;
 
@@ -281,6 +295,7 @@ function refreshUI() {
   const u = me();
   if (!u) { location.href = "index.html"; return; }
   u.pet=normalizePet(u.pet);
+  if(!Number.isFinite(Number(u.pet.hungerUpdatedAt))) u.pet.hungerUpdatedAt=Date.now();
   commit(u);
   document.getElementById("coinShow").textContent = u.pet.coins ?? 0;
   document.getElementById("sideName").textContent = currentUsername();
