@@ -57,6 +57,9 @@
   .quiz-actions{display:flex;justify-content:center;gap:12px;margin-top:18px}
   .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--text);color:#fff;padding:13px 22px;border-radius:14px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s;pointer-events:none}
   .toast.show{opacity:1;bottom:56px}
+  .money-wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin:10px 0 16px}
+.money-wrap svg{filter:drop-shadow(0 6px 10px rgba(47,158,99,.14))}
+
   @media (max-width:860px){.layout{flex-direction:column}.sidebar{position:static;width:100%}.opt-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -637,43 +640,144 @@ function makeClock(){
 }
 
 
+function moneySVG(type,value){
+  const common='width="92" height="58" viewBox="0 0 100 64" style="display:block;margin:0 auto"';
+  let body='';
+
+  if(type==='yuan'){
+    body=`
+      <rect x="4" y="8" width="92" height="48" rx="7"
+            fill="#e8f7e8" stroke="#5fc98a" stroke-width="3"/>
+      <rect x="10" y="14" width="80" height="36" rx="4"
+            fill="none" stroke="#8bd9a8" stroke-width="2"/>
+      <circle cx="27" cy="32" r="11" fill="#bdeccb"/>
+      <text x="50" y="39" text-anchor="middle"
+            font-size="22" font-weight="800" fill="#2f9e63">
+        ${value}元
+      </text>
+    `;
+  }else if(type==='jiao'){
+    body=`
+      <circle cx="50" cy="32" r="24"
+              fill="#f4f7ff" stroke="#6c8cff" stroke-width="4"/>
+      <circle cx="50" cy="32" r="18"
+              fill="none" stroke="#b9c9ff" stroke-width="2"/>
+      <text x="50" y="39" text-anchor="middle"
+            font-size="18" font-weight="800" fill="#4f6fe0">
+        ${value}角
+      </text>
+    `;
+  }else if(type==='fen'){
+    body=`
+      <circle cx="50" cy="32" r="24"
+              fill="#fff7e8" stroke="#ffb84d" stroke-width="4"/>
+      <circle cx="50" cy="32" r="18"
+              fill="none" stroke="#ffd98a" stroke-width="2"/>
+      <text x="50" y="39" text-anchor="middle"
+            font-size="17" font-weight="800" fill="#d98200">
+        ${value}分
+      </text>
+    `;
+  }
+
+  return `<svg ${common}>${body}</svg>`;
+}
 
 function makeMoney(){
   const type=rand(0,3);
+
   if(type===0){
     const yuan=rand(1,5), jiao=rand(1,9);
     const ans=`${yuan}元${jiao}角`;
+    const options=shuffle([
+      ans,
+      `${jiao}元${yuan}角`,
+      `${yuan+jiao}元`,
+      `${yuan}元`
+    ]);
+
     return {
       q:`${yuan} 元 + ${jiao} 角 = ？`,
       ans,
-      options:shuffle([ans,`${jiao}元${yuan}角`,`${yuan+jiao}元`,`${yuan}元`])
+      visual:true,
+      money:{
+        items:[
+          {type:'yuan',value:yuan},
+          {type:'jiao',value:jiao}
+        ]
+      },
+      options
     };
   }
+
   if(type===1){
     const a=rand(1,9), b=rand(1,9);
     const ans=`${a+b}角`;
+    const options=shuffle([
+      ans,
+      `${a+b+10}角`,
+      `${a+b-10}角`,
+      `${a+b+5}角`
+    ]);
+
     return {
       q:`一支铅笔 ${a} 角，一块橡皮 ${b} 角，一共多少角？`,
       ans,
-      options:shuffle([ans,`${a+b+1}角`,`${a+b-1}角`,`${a+b+10}角`])
+      visual:true,
+      money:{
+        items:[
+          {type:'jiao',value:a},
+          {type:'jiao',value:b}
+        ]
+      },
+      options
     };
   }
+
   if(type===2){
     const yuan=rand(2,9);
     const ans=`${yuan*10}角`;
+    const options=shuffle([
+      ans,
+      `${yuan}角`,
+      `${yuan+10}角`,
+      `${yuan-10}角`
+    ]);
+
     return {
       q:`${yuan} 元 = 多少角？`,
       ans,
-      options:shuffle([ans,`${yuan}角`,`${yuan+10}角`,`${yuan-10}角`])
+      visual:true,
+      money:{
+        items:[
+          {type:'yuan',value:yuan}
+        ]
+      },
+      options
     };
   }
+
   const price=rand(3,9);
   const pay=10;
   const ans=`${pay-price}元`;
+  const options=shuffle([
+    ans,
+    `${10+price}元`,
+    `${price}元`,
+    `${10-price+5}元`
+  ]);
+
   return {
     q:`一个本子 ${price} 元，付给售货员 10 元，应找回多少元？`,
     ans,
-    options:shuffle([ans,`${10+price}元`,`${price}元`,`${10-price+1}元`])
+    visual:true,
+    money:{
+      items:[
+        {type:'yuan',value:10},
+        {type:'yuan',value:price}
+      ]
+    },
+    options
   };
 }
 
@@ -785,18 +889,30 @@ function nextQuestion(){
 function drawQuestion(){
   const card=document.getElementById('quizCard');
   const q=quiz.question;
-  const visual=q.clock
-    ? `<div class="clock-wrap">${clockSVG(q.clock.h,q.clock.minute)}</div>`
-    : '';
+
+  let visual='';
+
+  if(q.clock){
+    visual=`<div class="clock-wrap">${clockSVG(q.clock.h,q.clock.minute)}</div>`;
+  }
+
+  if(q.money){
+    visual=`
+      <div class="money-wrap">
+        ${q.money.items.map(item=>moneySVG(item.type,item.value)).join('')}
+      </div>
+    `;
+  }
 
   card.innerHTML=`
     <div class="quiz-q">${escapeHtml(q.q)}</div>
     ${visual}
     <div class="opt-grid">
       ${q.options.map(o=>{
-        const optionContent=q.visual
+        const optionContent=q.shapeOptions
           ? `${shapeSVG(o)}<div class="shape-label">${escapeHtml(o)}</div>`
           : escapeHtml(o);
+
         return `<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${optionContent}</button>`;
       }).join('')}
     </div>
@@ -851,6 +967,7 @@ function answer(btn,val){
 renderCategories();
 refreshHeader();
 nextQuestion();
+
 </script>
 </body>
 </html>
