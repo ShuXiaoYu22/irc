@@ -1123,4 +1123,3 @@
   window.setMode = setMode;
   window.startWrong = startWrong;
 })();
-//（注：内容由AI生成）
