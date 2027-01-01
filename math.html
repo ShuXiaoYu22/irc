@@ -585,44 +585,57 @@ function clockSVG(hour,minute){
 function makeClock(){
   const h=rand(1,12);
   const minute=rand(0,59);
-  const next=h===12?1:h+1;
-  const prev=h===1?12:h-1;
-
   const ans=`${h}时${minute}分`;
 
-  // 生成三个不同的干扰项，避免和正确答案重复
   const wrongSet=new Set();
 
-  function addWrong(value){
-    if(value && value!==ans) wrongSet.add(value);
+  function isCloseMinute(a,b){
+    const diff=Math.abs(a-b);
+    return diff<=5 || diff>=55;
   }
 
-  // 分钟前后变化
-  addWrong(`${h}时${minute===0?1:minute-1}分`);
-  addWrong(`${h}时${minute===59?58:minute+1}分`);
-
-  // 时针变化
-  addWrong(`${next}时${minute}分`);
-  addWrong(`${prev}时${minute}分`);
-
-  // 如果干扰项不足，再随机补充
+  // 优先生成不同小时、相同分钟的错误答案
   let guard=0;
-  while(wrongSet.size<3 && guard<100){
+  while(wrongSet.size<3 && guard<300){
+    guard++;
+    const wrongH=rand(1,12);
+    if(wrongH===h) continue;
+
+    const value=`${wrongH}时${minute}分`;
+    if(value!==ans) wrongSet.add(value);
+  }
+
+  // 如果不同小时不够，再随机生成其他分钟
+  guard=0;
+  while(wrongSet.size<3 && guard<300){
     guard++;
     const wrongH=rand(1,12);
     const wrongM=rand(0,59);
-    addWrong(`${wrongH}时${wrongM}分`);
+
+    if(wrongH===h && isCloseMinute(wrongM,minute)) continue;
+
+    const value=`${wrongH}时${wrongM}分`;
+    if(value!==ans) wrongSet.add(value);
   }
 
-  const options=shuffle([ans,...wrongSet]);
+  // 最后兜底，保证一定有 3 个不同选项
+  guard=0;
+  while(wrongSet.size<3 && guard<500){
+    guard++;
+    const wrongH=rand(1,12);
+    const wrongM=rand(0,59);
+    const value=`${wrongH}时${wrongM}分`;
+    if(value!==ans) wrongSet.add(value);
+  }
 
   return {
     q:`看钟表，现在是几时几分？`,
     ans,
     clock:{h,minute},
-    options
+    options:shuffle([ans,...wrongSet])
   };
 }
+
 
 
 function makeMoney(){
