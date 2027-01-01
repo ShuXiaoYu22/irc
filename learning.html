@@ -155,9 +155,23 @@ function render(){
   else if(LC.feature==='ach') Learn.renderAch(main);
 }
 function enterFarm(){
-  if(!guardFarmEntry()) return;
+  const u = me();
+
+  if (!u || !u.pet) {
+    toast("请先登录");
+    return;
+  }
+
+  const level = Number(u.pet.level ?? u.level ?? 1);
+
+  if (level < 50) {
+    toast("宠物达到 50 级才能进入农场，当前 Lv." + level);
+    return;
+  }
+
   location.href = "farm.html";
 }
+
 function init(){
   var u = me();
   if(!u || !u.pet){
