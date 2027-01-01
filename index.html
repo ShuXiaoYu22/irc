@@ -410,6 +410,21 @@ function render(){
   else if(currentView==='pets') renderPets(main,u);
   else if(currentView==='profile') renderProfile(main,u);
 }
+function enterFarm(){
+  const u = me();
+
+  if(!u || !u.pet){
+    toast("请先登录");
+    return;
+  }
+
+  if(Number(u.pet.level) < 50){
+    toast("宠物达到 50 级才能进入农场，当前 Lv." + u.pet.level);
+    return;
+  }
+
+  location.href = "farm.html";
+}
 
 function renderHome(main,u){
   const p=u.pet, need=expNeed(p.level), mood=Math.max(0,Math.min(100,p.mood));
