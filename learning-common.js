@@ -212,7 +212,21 @@
     if (changed) commit(u);
     return changed;
   }
+function enterFarm(){
+  const u = me();
 
+  if(!u || !u.pet){
+    toast("请先登录");
+    return;
+  }
+
+  if(Number(u.pet.level) < 50){
+    toast("宠物达到 50 级才能进入农场，当前 Lv." + u.pet.level);
+    return;
+  }
+
+  location.href = "farm.html";
+}
   // 旧版完整农场状态（经验、等级、地块、仓库）只在当前账号没有有效地块时迁移。
   function migrateLegacyFarmState(u) {
     u = u || me();
