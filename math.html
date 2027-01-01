@@ -466,7 +466,7 @@ function makeShapes(){
     return {
       q:`下面哪种图形${feature}`,
       ans:answer,
-     shapeOptions:true,
+     visual:true,
       options:shuffle(shapes)
     };
   }
@@ -485,7 +485,7 @@ function makeShapes(){
     return {
       q:`下面哪种图形${feature}`,
       ans:answer,
-      shapeOptions:true,
+      visual:true,
       options:shuffle(shapes).slice(0,4)
     };
   }
@@ -513,7 +513,7 @@ function makeShapes(){
     return {
       q:`${item.object}的形状最接近哪一种？`,
       ans:item.shape,
-      shapeOptions:true,
+      visual:true,
       options:shuffle(options)
     };
   }
