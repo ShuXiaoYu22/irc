@@ -112,6 +112,15 @@
 function currentUsername(){ try{ return localStorage.getItem('pet_session_v1') || ''; }catch(e){ return ''; } }
 function loadUsers(){ try{ return JSON.parse(localStorage.getItem('pet_users_v1') || '{}') || {}; }catch(e){ return {}; } }
 function me(){ var n=currentUsername(); return n ? (loadUsers()[n] || null) : null; }
+let toastTimer=null;
+function toast(msg){
+  var el=document.getElementById('toast');
+  if(!el){ alert(msg); return; }
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.classList.remove('show'); },2200);
+}
 function logout(){ try{ localStorage.removeItem('pet_session_v1'); }catch(e){} location.href='index.html'; }
 function petEmoji(p){ return (p && p.emoji) ? p.emoji : '🐾'; }
 
@@ -144,18 +153,7 @@ function render(){
   else if(LC.feature==='ach') Learn.renderAch(main);
 }
 function enterFarm(){
-  const u = me();
-
-  if(!u || !u.pet){
-    toast("请先登录");
-    return;
-  }
-
-  if(Number(u.pet.level) < 50){
-    toast("宠物达到 50 级才能进入农场，当前 Lv." + u.pet.level);
-    return;
-  }
-
+  if(!guardFarmEntry()) return;
   location.href = "farm.html";
 }
 function init(){

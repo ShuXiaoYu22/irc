@@ -363,22 +363,11 @@ function soilType(level){
   return { key:'normal', name:'普通土地' };
 }
 function checkFarmLevel(){
-  const u = me();
-
-  if(!u || !u.pet){
-    location.href = "index.html";
-    return false;
-  }
-
-  const level = Number(u.pet.level) || 0;
-
-  if(level < 50){
-    alert("宠物达到 50 级才能进入农场，当前 Lv." + level);
-    location.href = "index.html";
-    return false;
-  }
-
-  return true;
+  const message = typeof farmGuardMessage === 'function' ? farmGuardMessage() : '';
+  if(!message) return true;
+  alert(message);
+  location.href = "index.html";
+  return false;
 }
 
 
@@ -391,6 +380,8 @@ let account = getAccount();
 // 先迁移旧金币、旧农场状态和旧道具，再读取当前农场，避免旧存档覆盖新金币。
 if(window.Learn && Learn.migrateAll) Learn.migrateAll();
 account = getAccount();
+// 50 级仅作为农场准入门槛；不限制宠物等级成长，也不删除已有农场存档。
+if(!checkFarmLevel()) throw new Error('Farm access denied');
 let game = loadGame();
 
 function loadUsers(){
@@ -611,18 +602,64 @@ function farmItemCount(key){
   } catch(e) { return 0; }
 }
 
-function consumeFarmItem(key){
-  if(window.Learn && Learn.consumeBagItem) return Learn.consumeBagItem(key, 1);
+function readFarmBagRaw(){
   try {
-    const name = localStorage.getItem('pet_session_v1');
+    const name = currentUsername();
     const all = JSON.parse(localStorage.getItem('pet_bag_v1') || '{}');
-    const bag = all[name] || {};
-    if((Number(bag[key]) || 0) <= 0) return false;
-    bag[key] = Number(bag[key]) - 1;
-    all[name] = bag;
-    localStorage.setItem('pet_bag_v1', JSON.stringify(all));
-    return true;
-  } catch(e) { return false; }
+    return all[name] && typeof all[name] === 'object' ? all[name] : {};
+  } catch(e) { return {}; }
+}
+
+function writeFarmBagCount(key, value){
+  const name = currentUsername();
+  const all = JSON.parse(localStorage.getItem('pet_bag_v1') || '{}');
+  if(!all[name] || typeof all[name] !== 'object') all[name] = {};
+  all[name][key] = Math.max(0, Math.floor(Number(value) || 0));
+  localStorage.setItem('pet_bag_v1', JSON.stringify(all));
+}
+
+function consumeFarmItem(key){
+  const before = farmItemCount(key);
+  if(before <= 0) return false;
+
+  let ok = false;
+  if(window.Learn && Learn.consumeBagItem){
+    ok = Learn.consumeBagItem(key, 1);
+  } else {
+    try {
+      const name = currentUsername();
+      const all = JSON.parse(localStorage.getItem('pet_bag_v1') || '{}');
+      const bag = all[name] || {};
+      if((Number(bag[key]) || 0) <= 0) return false;
+      bag[key] = Number(bag[key]) - 1;
+      all[name] = bag;
+      localStorage.setItem('pet_bag_v1', JSON.stringify(all));
+      ok = true;
+    } catch(e) { ok = false; }
+  }
+
+  if(!ok) return false;
+
+  // 回读校验：防止迁移、旧存档合并或并发写入导致“提示成功但数量没扣”。
+  const after = farmItemCount(key);
+  if(after !== before - 1){
+    try { writeFarmBagCount(key, before); } catch(e) {}
+    return false;
+  }
+  return true;
+}
+
+function waterPlotWithGrowth(plot){
+  if(!plot || !plot.cropId || !plot.plantedAt) return false;
+  const crop = getCrop(plot.cropId);
+  const total = crop.minutes * 60000;
+  const elapsed = Date.now() - plot.plantedAt;
+  const remain = Math.max(0, total - elapsed);
+  if(remain <= 0) return false;
+  // 与单块浇水保持一致：剩余生长时间缩短 25%。
+  plot.plantedAt = Date.now() - (total - remain * 0.75);
+  plot.watered = true;
+  return true;
 }
 
 function renderFarmItems(){
@@ -663,6 +700,7 @@ function harvestAllReadyPlots(){
 function useFarmItem(key){
   refreshAccount();
   if(!account || !game) return;
+
   const growing = game.plots.filter(plot => plot.cropId && plotRemainingMs(plot) > 0);
   const unwatered = game.plots.filter(plot => plot.cropId && !plot.watered && plotRemainingMs(plot) > 0);
   const ready = game.plots.filter(plot => plot.cropId && isReady(plot));
@@ -683,42 +721,69 @@ function useFarmItem(key){
     toast('当前没有成熟作物可收获');
     return;
   }
+
+  const beforeCount = farmItemCount(key);
   if(!consumeFarmItem(key)){
-    toast('没有这个道具了');
+    toast('道具扣减失败，请刷新后重试');
     return;
+  }
+
+  const accountSnapshot = JSON.stringify(account);
+  const gameSnapshot = JSON.stringify(game);
+  let harvestResult = null;
+  let wateredCount = 0;
+
+  try {
+    if(key === 'fertilizer'){
+      growing.forEach(plot => {
+        const remain = plotRemainingMs(plot);
+        plot.plantedAt = Math.max(0, plot.plantedAt - remain);
+      });
+    } else if(key === 'speedPotion'){
+      growing.forEach(plot => {
+        const remain = plotRemainingMs(plot);
+        plot.plantedAt = Math.max(0, plot.plantedAt - Math.min(30 * 60 * 1000, remain));
+      });
+    } else if(key === 'waterBottle'){
+      unwatered.forEach(plot => {
+        if(waterPlotWithGrowth(plot)) wateredCount++;
+      });
+      if(wateredCount === 0) throw new Error('no-water-target');
+    } else if(key === 'harvestGloves'){
+      harvestResult = harvestAllReadyPlots();
+      if(!harvestResult || harvestResult.count === 0) throw new Error('no-ready-crop');
+    }
+
+    saveGame();
+  } catch(err) {
+    // 保存失败或效果未生效时，恢复内存状态并退回已扣道具，避免“提示成功但数量/状态不一致”。
+    try {
+      account = JSON.parse(accountSnapshot);
+      game = JSON.parse(gameSnapshot);
+      writeFarmBagCount(key, beforeCount);
+    } catch(restoreErr) {}
+    toast('道具使用失败，已退回道具，请重试');
+    render();
+    return;
+  }
+
+  render();
+  if(window.Learn){
+    Learn.recordEvent('itemUse', 1, account);
+    if(key === 'harvestGloves' && harvestResult){
+      Learn.recordEvent('harvest', harvestResult.count, account);
+    }
   }
 
   if(key === 'fertilizer'){
-    const now = Date.now();
-    growing.forEach(plot => {
-      const remain = plotRemainingMs(plot);
-      plot.plantedAt = Math.max(0, plot.plantedAt - remain);
-    });
     toast('✅ 生长肥料已使用，作物立即成熟');
   } else if(key === 'speedPotion'){
-    growing.forEach(plot => {
-      const remain = plotRemainingMs(plot);
-      plot.plantedAt = Math.max(0, plot.plantedAt - Math.min(30 * 60 * 1000, remain));
-    });
     toast('✅ 加速药水已使用，作物提前 30 分钟成熟');
   } else if(key === 'waterBottle'){
-    unwatered.forEach(plot => { plot.watered = true; });
-    toast('✅ 浇水壶已使用，所有作物已浇水');
+    toast(`✅ 浇水壶已使用，已浇水 ${wateredCount} 块地`);
   } else if(key === 'harvestGloves'){
-    const result = harvestAllReadyPlots();
-    saveGame();
-    render();
-    if(window.Learn){
-      Learn.recordEvent('itemUse', 1, account);
-      Learn.recordEvent('harvest', result.count, account);
-    }
-    toast(`✅ 丰收手套已使用，收获 ${result.count} 块地，共 ${result.items} 个作物`);
-    return;
+    toast(`✅ 丰收手套已使用，收获 ${harvestResult.count} 块地，共 ${harvestResult.items} 个作物`);
   }
-
-  saveGame();
-  render();
-  if(window.Learn) Learn.recordEvent('itemUse', 1, account);
 }
 
 /* ==================== 种植 / 浇水 / 收获 ==================== */
