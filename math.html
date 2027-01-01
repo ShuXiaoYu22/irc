@@ -214,7 +214,11 @@ function makeOlympiad(){
     return {
       q:`找规律填数：${arr.join('、')}、（ ）`,
       ans,
-      options:makeChoiceList(ans,[String(arr[count-1]+step+1),String(arr[count-1]+step-1),String(arr[count-1]+step+2)])
+      options:makeChoiceList(ans,[
+        String(arr[count-1]+step+1),
+        String(arr[count-1]+step-1),
+        String(arr[count-1]+step+2)
+      ])
     };
   }
 
@@ -224,17 +228,25 @@ function makeOlympiad(){
     return {
       q:`把 ${n} 根绳子接成一根长绳，一共要打几个结？`,
       ans,
-      options:makeChoiceList(ans,[String(n),String(n+1),String(n-2)])
+      options:makeChoiceList(ans,[
+        String(n),
+        String(n+1),
+        String(n-2)
+      ])
     };
   }
 
   if(type===2){
     const n=rand(3,8);
-    const ans=String(n+1);
+    const ans=String(n*2+1);
     return {
       q:`一排小朋友排队，小明前面有 ${n} 人，后面有 ${n} 人。这一排一共有多少人？`,
       ans,
-      options:makeChoiceList(ans,[String(n*2),String(n*2+2),String(n*2-1)])
+      options:makeChoiceList(ans,[
+        String(n*2),
+        String(n*2+2),
+        String(n*2-1)
+      ])
     };
   }
 
@@ -246,7 +258,11 @@ function makeOlympiad(){
     return {
       q:`小明有 ${a} 颗糖，小红有 ${b} 颗糖。小明给小红几颗后，两人的糖一样多？`,
       ans:String(give),
-      options:makeChoiceList(String(give),[String(Math.abs(a-b)),String(give+1),String(give-1)])
+      options:makeChoiceList(String(give),[
+        String(Math.abs(a-b)),
+        String(give+1),
+        String(give-1)
+      ])
     };
   }
 
@@ -260,7 +276,11 @@ function makeOlympiad(){
     return {
       q:`两个数的和是 ${total}，差是 ${difference}。${askBig?'较大的数':'较小的数'}是多少？`,
       ans,
-      options:makeChoiceList(ans,[String(big),String(small),String(total-difference)])
+      options:makeChoiceList(ans,[
+        String(big+1),
+        String(small-1),
+        String(total)
+      ])
     };
   }
 
@@ -270,7 +290,11 @@ function makeOlympiad(){
     return {
       q:`今年哥哥 ${age+gap} 岁，弟弟 ${age} 岁。${years} 年后，哥哥比弟弟大几岁？`,
       ans,
-      options:makeChoiceList(ans,[String(gap+years),String(gap-years),String(gap+1)])
+      options:makeChoiceList(ans,[
+        String(gap+years),
+        String(gap-years),
+        String(gap+1)
+      ])
     };
   }
 
@@ -280,16 +304,24 @@ function makeOlympiad(){
     return {
       q:`一根木头锯成 ${a} 段，每锯一次要 ${b} 分钟。一共需要多少分钟？`,
       ans,
-      options:makeChoiceList(ans,[String(a*b),String((a+1)*b),String((a-1)*b+b)])
+      options:makeChoiceList(ans,[
+        String(a*b),
+        String((a+1)*b),
+        String((a-1)*b-b)
+      ])
     };
   }
 
   const n=rand(3,8);
-  const ans=String(n*2);
+  const ans=String(n-1);
   return {
     q:`把 ${n} 个苹果分给两个人，每人至少 1 个，一共有多少种不同的分法？`,
     ans,
-    options:makeChoiceList(ans,[String(n),String(n+1),String(n-1)])
+    options:makeChoiceList(ans,[
+      String(n),
+      String(n+1),
+      String(n-2)
+    ])
   };
 }
 
@@ -297,13 +329,31 @@ function makeCarry20(){
   let a=rand(2,9), b=rand(11-a,9);
   if(a>b)[a,b]=[b,a];
   const ans=String(a+b);
-  return { q:`${a} ＋ ${b} = ?`, ans, options:makeChoiceList(ans,[a+b+1,a+b-1,a+b+2,a+b-2]) };
+  return {
+    q:`${a} ＋ ${b} = ?`,
+    ans,
+    options:makeChoiceList(ans,[
+      a+b+1,
+      a+b-1,
+      a+b+2,
+      a+b-2
+    ])
+  };
 }
 
 function makeSubtract20(){
   const a=rand(11,18), b=rand(a-9,9);
   const ans=String(a-b);
-  return { q:`${a} － ${b} = ?`, ans, options:makeChoiceList(ans,[a-b+1,a-b-1,a-b+2,a-b-2]) };
+  return {
+    q:`${a} － ${b} = ?`,
+    ans,
+    options:makeChoiceList(ans,[
+      a-b+1,
+      a-b-1,
+      a-b+2,
+      a-b-2
+    ])
+  };
 }
 
 function makeAddSub100(){
