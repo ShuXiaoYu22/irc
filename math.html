@@ -47,6 +47,10 @@
   .opt.correct{background:#e3f7ec;border-color:var(--green);color:#2f9e63}
   .opt.wrong{background:#ffe9ee;border-color:#ff5b7a;color:#e04466}
   .opt:disabled{cursor:default}
+  .opt svg{max-width:100%;height:auto}
+  .clock-wrap{display:flex;justify-content:center;margin:8px 0 14px}
+  .clock-wrap svg{filter:drop-shadow(0 8px 14px rgba(108,140,255,.18))}
+  .shape-label{font-size:14px;margin-top:4px;font-weight:700}
   .quiz-feedback{text-align:center;margin-top:20px;min-height:30px;font-size:18px;font-weight:700}
   .quiz-feedback.good{color:#2f9e63}
   .quiz-feedback.bad{color:#e04466}
@@ -116,7 +120,7 @@ function stageIndex(level){ return level>=5?2:level>=3?1:0; }
 function petEmoji(pet){
   const p=petInfo(pet);
   const st=stageIndex(pet.level);
-  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span>🐾</span>'">`;
+  return `<img class="pet-img s${st}" src="${p.img}" alt="${escapeHtml(p.name)}" onerror="this.outerHTML='<span>${escapeHtml(p.emoji||'🐾')}</span>'">`;
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -214,11 +218,7 @@ function makeOlympiad(){
     return {
       q:`找规律填数：${arr.join('、')}、（ ）`,
       ans,
-      options:makeChoiceList(ans,[
-        String(arr[count-1]+step+1),
-        String(arr[count-1]+step-1),
-        String(arr[count-1]+step+2)
-      ])
+      options:makeChoiceList(ans,[String(arr[count-1]+step+1),String(arr[count-1]+step-1),String(arr[count-1]+step+2)])
     };
   }
 
@@ -228,11 +228,7 @@ function makeOlympiad(){
     return {
       q:`把 ${n} 根绳子接成一根长绳，一共要打几个结？`,
       ans,
-      options:makeChoiceList(ans,[
-        String(n),
-        String(n+1),
-        String(n-2)
-      ])
+      options:makeChoiceList(ans,[String(n),String(n+1),String(n-2)])
     };
   }
 
@@ -242,11 +238,7 @@ function makeOlympiad(){
     return {
       q:`一排小朋友排队，小明前面有 ${n} 人，后面有 ${n} 人。这一排一共有多少人？`,
       ans,
-      options:makeChoiceList(ans,[
-        String(n*2),
-        String(n*2+2),
-        String(n*2-1)
-      ])
+      options:makeChoiceList(ans,[String(n*2),String(n*2+2),String(n*2-1)])
     };
   }
 
@@ -258,11 +250,7 @@ function makeOlympiad(){
     return {
       q:`小明有 ${a} 颗糖，小红有 ${b} 颗糖。小明给小红几颗后，两人的糖一样多？`,
       ans:String(give),
-      options:makeChoiceList(String(give),[
-        String(Math.abs(a-b)),
-        String(give+1),
-        String(give-1)
-      ])
+      options:makeChoiceList(String(give),[String(Math.abs(a-b)),String(give+1),String(give-1)])
     };
   }
 
@@ -276,11 +264,7 @@ function makeOlympiad(){
     return {
       q:`两个数的和是 ${total}，差是 ${difference}。${askBig?'较大的数':'较小的数'}是多少？`,
       ans,
-      options:makeChoiceList(ans,[
-        String(big+1),
-        String(small-1),
-        String(total)
-      ])
+      options:makeChoiceList(ans,[String(big),String(small),String(total-difference)])
     };
   }
 
@@ -290,11 +274,7 @@ function makeOlympiad(){
     return {
       q:`今年哥哥 ${age+gap} 岁，弟弟 ${age} 岁。${years} 年后，哥哥比弟弟大几岁？`,
       ans,
-      options:makeChoiceList(ans,[
-        String(gap+years),
-        String(gap-years),
-        String(gap+1)
-      ])
+      options:makeChoiceList(ans,[String(gap+years),String(gap-years),String(gap+1)])
     };
   }
 
@@ -304,11 +284,7 @@ function makeOlympiad(){
     return {
       q:`一根木头锯成 ${a} 段，每锯一次要 ${b} 分钟。一共需要多少分钟？`,
       ans,
-      options:makeChoiceList(ans,[
-        String(a*b),
-        String((a+1)*b),
-        String((a-1)*b-b)
-      ])
+      options:makeChoiceList(ans,[String(a*b),String((a+1)*b),String((a-1)*b+b)])
     };
   }
 
@@ -317,11 +293,7 @@ function makeOlympiad(){
   return {
     q:`把 ${n} 个苹果分给两个人，每人至少 1 个，一共有多少种不同的分法？`,
     ans,
-    options:makeChoiceList(ans,[
-      String(n),
-      String(n+1),
-      String(n-2)
-    ])
+    options:makeChoiceList(ans,[String(n),String(n+1),String(n-2)])
   };
 }
 
@@ -329,31 +301,13 @@ function makeCarry20(){
   let a=rand(2,9), b=rand(11-a,9);
   if(a>b)[a,b]=[b,a];
   const ans=String(a+b);
-  return {
-    q:`${a} ＋ ${b} = ?`,
-    ans,
-    options:makeChoiceList(ans,[
-      a+b+1,
-      a+b-1,
-      a+b+2,
-      a+b-2
-    ])
-  };
+  return { q:`${a} ＋ ${b} = ?`, ans, options:makeChoiceList(ans,[a+b+1,a+b-1,a+b+2,a+b-2]) };
 }
 
 function makeSubtract20(){
   const a=rand(11,18), b=rand(a-9,9);
   const ans=String(a-b);
-  return {
-    q:`${a} － ${b} = ?`,
-    ans,
-    options:makeChoiceList(ans,[
-      a-b+1,
-      a-b-1,
-      a-b+2,
-      a-b-2
-    ])
-  };
+  return { q:`${a} － ${b} = ?`, ans, options:makeChoiceList(ans,[a-b+1,a-b-1,a-b+2,a-b-2]) };
 }
 
 function makeAddSub100(){
@@ -417,37 +371,122 @@ function makeNumber(){
   };
 }
 
+function shapeSVG(shape){
+  const common='width="90" height="70" viewBox="0 0 100 70" style="display:block;margin:0 auto"';
+  let body='';
+
+  if(shape==='长方形'){
+    body=`
+      <rect x="12" y="18" width="76" height="34" rx="4"
+            fill="#eef2ff" stroke="#6c8cff" stroke-width="5"/>
+    `;
+  }else if(shape==='正方形'){
+    body=`
+      <rect x="25" y="10" width="50" height="50" rx="4"
+            fill="#e3f7ec" stroke="#5fc98a" stroke-width="5"/>
+    `;
+  }else if(shape==='三角形'){
+    body=`
+      <polygon points="50,10 88,58 12,58"
+               fill="#fff2d8" stroke="#ffb84d" stroke-width="5"
+               stroke-linejoin="round"/>
+    `;
+  }else if(shape==='圆'){
+    body=`
+      <circle cx="50" cy="35" r="25"
+              fill="#ffe9ee" stroke="#ff5b7a" stroke-width="5"/>
+    `;
+  }else if(shape==='平行四边形'){
+    body=`
+      <polygon points="28,18 88,18 72,52 12,52"
+               fill="#eef2ff" stroke="#6c8cff" stroke-width="5"
+               stroke-linejoin="round"/>
+    `;
+  }else if(shape==='长方体'){
+    body=`
+      <polygon points="18,24 34,12 82,12 66,24"
+               fill="#dbe5ff" stroke="#4f6fe0" stroke-width="4"
+               stroke-linejoin="round"/>
+      <polygon points="66,24 82,12 82,48 66,60"
+               fill="#b9c9ff" stroke="#4f6fe0" stroke-width="4"
+               stroke-linejoin="round"/>
+      <rect x="18" y="24" width="48" height="36"
+            fill="#eef2ff" stroke="#4f6fe0" stroke-width="4"/>
+    `;
+  }else if(shape==='正方体'){
+    body=`
+      <polygon points="25,22 38,10 72,10 59,22"
+               fill="#dbe5ff" stroke="#4f6fe0" stroke-width="4"
+               stroke-linejoin="round"/>
+      <polygon points="59,22 72,10 72,44 59,56"
+               fill="#b9c9ff" stroke="#4f6fe0" stroke-width="4"
+               stroke-linejoin="round"/>
+      <rect x="25" y="22" width="34" height="34"
+            fill="#eef2ff" stroke="#4f6fe0" stroke-width="4"/>
+    `;
+  }else if(shape==='圆柱'){
+    body=`
+      <ellipse cx="50" cy="18" rx="28" ry="9"
+               fill="#dbe5ff" stroke="#4f6fe0" stroke-width="4"/>
+      <line x1="22" y1="18" x2="22" y2="52"
+            stroke="#4f6fe0" stroke-width="4"/>
+      <line x1="78" y1="18" x2="78" y2="52"
+            stroke="#4f6fe0" stroke-width="4"/>
+      <ellipse cx="50" cy="52" rx="28" ry="9"
+               fill="#eef2ff" stroke="#4f6fe0" stroke-width="4"/>
+    `;
+  }else if(shape==='球'){
+    body=`
+      <circle cx="50" cy="35" r="25"
+              fill="#ffe9ee" stroke="#ff5b7a" stroke-width="5"/>
+      <ellipse cx="42" cy="26" rx="8" ry="5"
+               fill="#ffffff" opacity="0.75"/>
+    `;
+  }
+
+  return `<svg ${common}>${body}</svg>`;
+}
+
 function makeShapes(){
   const type=rand(0,4);
+
   if(type===0){
-    const shapes=[
-      {name:'长方体',feature:'长长方方的，有平平的面，不容易滚动。'},
-      {name:'正方体',feature:'四四方方的，六个面都是一样大的正方形。'},
-      {name:'圆柱',feature:'上下两个面是一样大的圆，放倒后容易滚动。'},
-      {name:'球',feature:'圆圆的，没有平平的面，可以向各个方向滚动。'}
-    ];
-    const item=pick(shapes);
+    const shapes=['长方体','正方体','圆柱','球'];
+    const answer=pick(shapes);
+    const feature={
+      '长方体':'长长方方的，有平平的面，不容易滚动。',
+      '正方体':'四四方方的，六个面都是一样大的正方形。',
+      '圆柱':'上下两个面是一样大的圆，放倒后容易滚动。',
+      '球':'圆圆的，没有平平的面，可以向各个方向滚动。'
+    }[answer];
+
     return {
-      q:`下面哪种图形${item.feature}`,
-      ans:item.name,
-      options:shuffle(shapes.map(s=>s.name))
+      q:`下面哪种图形${feature}`,
+      ans:answer,
+      visual:true,
+      options:shuffle(shapes)
     };
   }
+
   if(type===1){
-    const shapes=[
-      {name:'长方形',feature:'有四条直直的边，相对的两条边一样长。'},
-      {name:'正方形',feature:'有四条直直的边，四条边一样长。'},
-      {name:'三角形',feature:'有三条直直的边。'},
-      {name:'圆',feature:'由一条曲线围成，没有直直的边。'},
-      {name:'平行四边形',feature:'有四条直直的边，两组对边分别平行。'}
-    ];
-    const item=pick(shapes);
+    const shapes=['长方形','正方形','三角形','圆','平行四边形'];
+    const answer=pick(shapes);
+    const feature={
+      '长方形':'有四条直直的边，相对的两条边一样长。',
+      '正方形':'有四条直直的边，四条边一样长。',
+      '三角形':'有三条直直的边。',
+      '圆':'由一条曲线围成，没有直直的边。',
+      '平行四边形':'有四条直直的边，两组对边分别平行。'
+    }[answer];
+
     return {
-      q:`下面哪种图形${item.feature}`,
-      ans:item.name,
-      options:shuffle(shapes.map(s=>s.name))
+      q:`下面哪种图形${feature}`,
+      ans:answer,
+      visual:true,
+      options:shuffle(shapes).slice(0,4)
     };
   }
+
   if(type===2){
     const objects=[
       {object:'魔方',shape:'正方体'},
@@ -464,12 +503,18 @@ function makeShapes(){
       {object:'伸缩衣架',shape:'平行四边形'}
     ];
     const item=pick(objects);
+    const allShapes=['长方体','正方体','圆柱','球','长方形','正方形','三角形','圆','平行四边形'];
+    const options=shuffle(allShapes).slice(0,4);
+    if(!options.includes(item.shape)) options[0]=item.shape;
+
     return {
       q:`${item.object}的形状最接近哪一种？`,
       ans:item.shape,
-      options:shuffle([...new Set(objects.map(s=>s.shape))])
+      visual:true,
+      options:shuffle(options)
     };
   }
+
   if(type===3){
     const total=rand(3,12);
     const hidden=rand(1,Math.min(4,total-1));
@@ -481,6 +526,7 @@ function makeShapes(){
       options:makeChoiceList(ans,[String(total+1),String(total-1),String(total+2)])
     };
   }
+
   const a=rand(2,8), b=rand(2,8);
   const ans=String(a+b);
   return {
@@ -490,21 +536,72 @@ function makeShapes(){
   };
 }
 
+function clockSVG(hour,minute){
+  const cx=100, cy=100, r=82;
+  const hourAngle=(hour%12)*30+minute*0.5;
+  const minuteAngle=minute*6;
+
+  const hourRad=(hourAngle-90)*Math.PI/180;
+  const minuteRad=(minuteAngle-90)*Math.PI/180;
+
+  const hourX=cx+42*Math.cos(hourRad);
+  const hourY=cy+42*Math.sin(hourRad);
+  const minuteX=cx+62*Math.cos(minuteRad);
+  const minuteY=cy+62*Math.sin(minuteRad);
+
+  let ticks='';
+  for(let i=1;i<=12;i++){
+    const angle=(i*30-90)*Math.PI/180;
+    const x1=cx+68*Math.cos(angle);
+    const y1=cy+68*Math.sin(angle);
+    const x2=cx+76*Math.cos(angle);
+    const y2=cy+76*Math.sin(angle);
+    const tx=cx+55*Math.cos(angle);
+    const ty=cy+55*Math.sin(angle)+5;
+
+    ticks+=`
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+            stroke="#8a92b2" stroke-width="3" stroke-linecap="round"/>
+      <text x="${tx}" y="${ty}" text-anchor="middle"
+            font-size="16" font-weight="700" fill="#2b3350">${i}</text>
+    `;
+  }
+
+  return `
+    <svg viewBox="0 0 200 200" width="220" height="220"
+         style="display:block;margin:0 auto">
+      <circle cx="${cx}" cy="${cy}" r="${r}"
+              fill="#ffffff" stroke="#6c8cff" stroke-width="6"/>
+      ${ticks}
+      <line x1="${cx}" y1="${cy}" x2="${hourX}" y2="${hourY}"
+            stroke="#2b3350" stroke-width="8" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${cy}" x2="${minuteX}" y2="${minuteY}"
+            stroke="#6c8cff" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="7" fill="#ffb84d"/>
+    </svg>
+  `;
+}
+
 function makeClock(){
   const h=rand(1,12);
   const next=h===12?1:h+1;
+  const prev=h===1?12:h-1;
+
   if(Math.random()<0.5){
     const ans=`${h}时`;
     return {
-      q:`分针指向 12，时针指向 ${h}，是几时？`,
+      q:`看钟表，现在是几时？`,
       ans,
-      options:shuffle([ans,`${h}时30分`,`${next}时`,`${h===1?12:h-1}时`])
+      clock:{h,minute:0},
+      options:shuffle([ans,`${h}时30分`,`${next}时`,`${prev}时`])
     };
   }
+
   const ans=`${h}时30分`;
   return {
-    q:`分针指向 6，时针在 ${h} 和 ${next} 之间，是几时几分？`,
+    q:`看钟表，现在是几时几分？`,
     ans,
+    clock:{h,minute:30},
     options:shuffle([ans,`${h}时`,`${next}时`,`${next}时30分`])
   };
 }
@@ -656,10 +753,20 @@ function nextQuestion(){
 function drawQuestion(){
   const card=document.getElementById('quizCard');
   const q=quiz.question;
+  const visual=q.clock
+    ? `<div class="clock-wrap">${clockSVG(q.clock.h,q.clock.minute)}</div>`
+    : '';
+
   card.innerHTML=`
     <div class="quiz-q">${escapeHtml(q.q)}</div>
+    ${visual}
     <div class="opt-grid">
-      ${q.options.map(o=>`<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${escapeHtml(o)}</button>`).join('')}
+      ${q.options.map(o=>{
+        const optionContent=q.visual
+          ? `${shapeSVG(o)}<div class="shape-label">${escapeHtml(o)}</div>`
+          : escapeHtml(o);
+        return `<button class="opt" data-opt="${escapeHtml(o)}" onclick="answer(this,'${escapeHtml(o)}')">${optionContent}</button>`;
+      }).join('')}
     </div>
     <div class="quiz-feedback" id="qFeedback"></div>
     <div class="quiz-actions">
