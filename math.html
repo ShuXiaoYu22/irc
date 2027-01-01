@@ -212,7 +212,7 @@ function makeOlympiad(){
   const type=rand(0,7);
 
   if(type===0){
-    const start=rand(1,10), step=rand(2,5), count=5;
+    const start=rand(1,50), step=rand(2,8), count=5;
     const arr=Array.from({length:count},(_,i)=>start+i*step);
     const ans=String(arr[count-1]+step);
     return {
@@ -223,7 +223,7 @@ function makeOlympiad(){
   }
 
   if(type===1){
-    const n=rand(3,9);
+    const n=rand(3,88);
     const ans=String(n-1);
     return {
       q:`把 ${n} 根绳子接成一根长绳，一共要打几个结？`,
@@ -233,7 +233,7 @@ function makeOlympiad(){
   }
 
   if(type===2){
-    const n=rand(3,8);
+    const n=rand(3,40);
     const ans=String(n*2+1);
     return {
       q:`一排小朋友排队，小明前面有 ${n} 人，后面有 ${n} 人。这一排一共有多少人？`,
@@ -243,7 +243,7 @@ function makeOlympiad(){
   }
 
   if(type===3){
-    let a=rand(2,9), b=rand(2,9);
+    let a=rand(2,50), b=rand(2,50);
     if(a===b) b=a+rand(1,3);
     if((a+b)%2!==0) b=b+1;
     const give=Math.abs(a-b)/2;
@@ -269,7 +269,7 @@ function makeOlympiad(){
   }
 
   if(type===5){
-    const age=rand(6,10), gap=rand(2,6), years=rand(2,5);
+    const age=rand(20,40), gap=rand(2,20), years=rand(2,20);
     const ans=String(gap);
     return {
       q:`今年哥哥 ${age+gap} 岁，弟弟 ${age} 岁。${years} 年后，哥哥比弟弟大几岁？`,
@@ -279,7 +279,7 @@ function makeOlympiad(){
   }
 
   if(type===6){
-    const a=rand(2,9), b=rand(2,9);
+    const a=rand(2,20), b=rand(2,9);
     const ans=String((a-1)*b);
     return {
       q:`一根木头锯成 ${a} 段，每锯一次要 ${b} 分钟。一共需要多少分钟？`,
@@ -288,7 +288,7 @@ function makeOlympiad(){
     };
   }
 
-  const n=rand(3,8);
+  const n=rand(3,18);
   const ans=String(n-1);
   return {
     q:`把 ${n} 个苹果分给两个人，每人至少 1 个，一共有多少种不同的分法？`,
