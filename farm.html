@@ -357,14 +357,17 @@ function checkFarmLevel(){
     return false;
   }
 
-  if(Number(u.pet.level) < 50){
-    alert("宠物达到 50 级才能进入农场，当前 Lv." + u.pet.level);
+  const level = Number(u.pet.level) || 0;
+
+  if(level < 50){
+    alert("宠物达到 50 级才能进入农场，当前 Lv." + level);
     location.href = "index.html";
     return false;
   }
 
   return true;
 }
+
 
 /* ==================== 存档 ==================== */
 const LS_USERS = 'pet_users_v1';
